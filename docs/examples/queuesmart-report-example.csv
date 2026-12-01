@@ -1,0 +1,209 @@
+﻿QueueSmart report
+Generated,2026-12-01 14:14
+Date range,2026-11-17 to 2026-11-30
+Service,All services
+
+Summary
+Metric,Value
+Total visits,168
+Patients served,146
+Left the queue,22
+Unique patients,12
+Served rate (%),86.9
+"Average wait, served (min)",14.3
+"Longest wait, served (min)",35
+Busiest join hour,11 AM - 12 PM
+Waiting now,6
+
+Services
+Service,Status,Priority,Expected min,Waiting now,Visits,Served,Left,Avg wait (min),Longest wait (min)
+Sick Visit,Open,high,12,4,40,33,7,19.5,35
+Flu Shot,Open,low,5,2,39,35,4,8.6,14
+Prescription Refill,Open,medium,6,0,42,37,5,10.6,18
+Lab Work,Closed,medium,10,0,47,41,6,18.5,29
+
+Patients
+Patient,Email,Visits,Served,Left,Avg wait (min),First visit,Last visit,Services used
+Sam Okafor,demo.sam.okafor@university.edu,21,17,4,13.5,2026-11-17 11:54,2026-11-30 11:51,Prescription Refill; Flu Shot; Lab Work; Sick Visit
+Hannah Schultz,demo.hannah.schultz@university.edu,19,16,3,13.6,2026-11-17 09:41,2026-11-30 13:11,Lab Work; Prescription Refill; Sick Visit; Flu Shot
+Jamie Rivera,demo.jamie.rivera@university.edu,16,13,3,14.5,2026-11-17 14:25,2026-11-30 14:26,Lab Work; Prescription Refill; Flu Shot; Sick Visit
+Mei Tanaka,demo.mei.tanaka@university.edu,16,13,3,13.8,2026-11-18 14:15,2026-11-26 14:25,Flu Shot; Sick Visit; Lab Work; Prescription Refill
+Ethan Walker,demo.ethan.walker@university.edu,14,13,1,12.6,2026-11-17 13:18,2026-11-30 11:41,Flu Shot; Prescription Refill; Sick Visit; Lab Work
+Grace Liu,demo.grace.liu@university.edu,14,13,1,16.2,2026-11-17 15:54,2026-11-30 14:52,Lab Work; Prescription Refill; Sick Visit; Flu Shot
+Lucas Moreau,demo.lucas.moreau@university.edu,14,12,2,14.8,2026-11-17 11:06,2026-11-30 14:25,Flu Shot; Lab Work; Prescription Refill; Sick Visit
+Aisha Rahman,demo.aisha.rahman@university.edu,13,12,1,13.2,2026-11-19 10:11,2026-11-30 14:11,Flu Shot; Sick Visit; Lab Work; Prescription Refill
+Priya Nair,demo.priya.nair@university.edu,13,10,3,15.3,2026-11-17 12:42,2026-11-27 14:33,Prescription Refill; Sick Visit; Lab Work; Flu Shot
+Noah Bennett,demo.noah.bennett@university.edu,12,12,0,15.8,2026-11-17 13:13,2026-11-27 12:50,Flu Shot; Sick Visit; Lab Work; Prescription Refill
+Omar Haddad,demo.omar.haddad@university.edu,11,10,1,15.5,2026-11-18 09:28,2026-11-30 10:33,Flu Shot; Lab Work; Prescription Refill; Sick Visit
+Diego Alvarez,demo.diego.alvarez@university.edu,5,5,0,14.4,2026-11-17 11:32,2026-11-30 14:10,Sick Visit; Prescription Refill; Flu Shot
+
+Visits
+Ticket,Patient,Email,Service,Joined,Finished,Outcome,Waited (min)
+L-173,Grace Liu,demo.grace.liu@university.edu,Lab Work,2026-11-30 14:52,2026-11-30 15:19,Served,27
+S-162,Grace Liu,demo.grace.liu@university.edu,Sick Visit,2026-11-30 14:35,2026-11-30 14:43,Left,8
+S-159,Jamie Rivera,demo.jamie.rivera@university.edu,Sick Visit,2026-11-30 14:26,2026-11-30 14:32,Served,6
+L-171,Lucas Moreau,demo.lucas.moreau@university.edu,Lab Work,2026-11-30 14:25,2026-11-30 14:46,Served,21
+L-174,Aisha Rahman,demo.aisha.rahman@university.edu,Lab Work,2026-11-30 14:11,2026-11-30 14:19,Served,8
+P-167,Diego Alvarez,demo.diego.alvarez@university.edu,Prescription Refill,2026-11-30 14:10,2026-11-30 14:21,Served,11
+L-170,Hannah Schultz,demo.hannah.schultz@university.edu,Lab Work,2026-11-30 13:11,2026-11-30 13:20,Served,9
+F-164,Grace Liu,demo.grace.liu@university.edu,Flu Shot,2026-11-30 13:02,2026-11-30 13:16,Served,14
+P-168,Lucas Moreau,demo.lucas.moreau@university.edu,Prescription Refill,2026-11-30 12:03,2026-11-30 12:09,Served,6
+F-163,Hannah Schultz,demo.hannah.schultz@university.edu,Flu Shot,2026-11-30 11:56,2026-11-30 12:07,Served,11
+S-160,Sam Okafor,demo.sam.okafor@university.edu,Sick Visit,2026-11-30 11:51,2026-11-30 12:05,Served,14
+P-166,Ethan Walker,demo.ethan.walker@university.edu,Prescription Refill,2026-11-30 11:41,2026-11-30 11:46,Left,5
+S-161,Grace Liu,demo.grace.liu@university.edu,Sick Visit,2026-11-30 10:59,2026-11-30 11:12,Served,13
+S-157,Omar Haddad,demo.omar.haddad@university.edu,Sick Visit,2026-11-30 10:33,2026-11-30 10:50,Served,17
+L-172,Hannah Schultz,demo.hannah.schultz@university.edu,Lab Work,2026-11-30 09:22,2026-11-30 09:25,Left,3
+S-158,Sam Okafor,demo.sam.okafor@university.edu,Sick Visit,2026-11-30 09:10,2026-11-30 09:40,Served,30
+P-165,Jamie Rivera,demo.jamie.rivera@university.edu,Prescription Refill,2026-11-30 09:05,2026-11-30 09:09,Served,4
+P-169,Sam Okafor,demo.sam.okafor@university.edu,Prescription Refill,2026-11-30 09:02,2026-11-30 09:09,Left,7
+S-147,Lucas Moreau,demo.lucas.moreau@university.edu,Sick Visit,2026-11-27 15:36,2026-11-27 15:44,Left,8
+F-150,Priya Nair,demo.priya.nair@university.edu,Flu Shot,2026-11-27 14:33,2026-11-27 14:39,Left,6
+S-146,Hannah Schultz,demo.hannah.schultz@university.edu,Sick Visit,2026-11-27 14:18,2026-11-27 14:19,Left,1
+P-154,Aisha Rahman,demo.aisha.rahman@university.edu,Prescription Refill,2026-11-27 13:30,2026-11-27 13:40,Served,10
+L-155,Noah Bennett,demo.noah.bennett@university.edu,Lab Work,2026-11-27 12:50,2026-11-27 13:01,Served,11
+S-145,Sam Okafor,demo.sam.okafor@university.edu,Sick Visit,2026-11-27 12:34,2026-11-27 12:56,Served,22
+S-148,Aisha Rahman,demo.aisha.rahman@university.edu,Sick Visit,2026-11-27 12:09,2026-11-27 12:19,Served,10
+P-152,Lucas Moreau,demo.lucas.moreau@university.edu,Prescription Refill,2026-11-27 11:32,2026-11-27 11:40,Served,8
+F-151,Ethan Walker,demo.ethan.walker@university.edu,Flu Shot,2026-11-27 11:30,2026-11-27 11:41,Served,11
+L-156,Omar Haddad,demo.omar.haddad@university.edu,Lab Work,2026-11-27 11:27,2026-11-27 11:47,Served,20
+P-153,Lucas Moreau,demo.lucas.moreau@university.edu,Prescription Refill,2026-11-27 10:11,2026-11-27 10:26,Served,15
+S-149,Ethan Walker,demo.ethan.walker@university.edu,Sick Visit,2026-11-27 09:34,2026-11-27 09:41,Served,7
+L-144,Sam Okafor,demo.sam.okafor@university.edu,Lab Work,2026-11-26 15:42,2026-11-26 16:06,Served,24
+L-142,Hannah Schultz,demo.hannah.schultz@university.edu,Lab Work,2026-11-26 15:31,2026-11-26 15:39,Served,8
+L-141,Mei Tanaka,demo.mei.tanaka@university.edu,Lab Work,2026-11-26 14:25,2026-11-26 14:33,Left,8
+P-138,Omar Haddad,demo.omar.haddad@university.edu,Prescription Refill,2026-11-26 14:07,2026-11-26 14:15,Served,8
+F-135,Aisha Rahman,demo.aisha.rahman@university.edu,Flu Shot,2026-11-26 13:31,2026-11-26 13:35,Served,4
+P-139,Aisha Rahman,demo.aisha.rahman@university.edu,Prescription Refill,2026-11-26 13:07,2026-11-26 13:20,Served,13
+P-136,Ethan Walker,demo.ethan.walker@university.edu,Prescription Refill,2026-11-26 12:23,2026-11-26 12:41,Served,18
+S-128,Priya Nair,demo.priya.nair@university.edu,Sick Visit,2026-11-26 12:11,2026-11-26 12:40,Served,29
+S-129,Mei Tanaka,demo.mei.tanaka@university.edu,Sick Visit,2026-11-26 11:39,2026-11-26 12:01,Served,22
+P-137,Diego Alvarez,demo.diego.alvarez@university.edu,Prescription Refill,2026-11-26 11:35,2026-11-26 11:39,Served,4
+F-134,Diego Alvarez,demo.diego.alvarez@university.edu,Flu Shot,2026-11-26 11:27,2026-11-26 11:40,Served,13
+F-133,Sam Okafor,demo.sam.okafor@university.edu,Flu Shot,2026-11-26 11:01,2026-11-26 11:06,Served,5
+S-130,Ethan Walker,demo.ethan.walker@university.edu,Sick Visit,2026-11-26 10:23,2026-11-26 10:32,Served,9
+L-143,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-26 10:22,2026-11-26 10:42,Served,20
+F-131,Jamie Rivera,demo.jamie.rivera@university.edu,Flu Shot,2026-11-26 10:20,2026-11-26 10:29,Served,9
+F-132,Mei Tanaka,demo.mei.tanaka@university.edu,Flu Shot,2026-11-26 09:22,2026-11-26 09:33,Served,11
+P-140,Mei Tanaka,demo.mei.tanaka@university.edu,Prescription Refill,2026-11-26 09:09,2026-11-26 09:26,Served,17
+P-120,Sam Okafor,demo.sam.okafor@university.edu,Prescription Refill,2026-11-25 16:55,2026-11-25 17:11,Served,16
+L-125,Grace Liu,demo.grace.liu@university.edu,Lab Work,2026-11-25 16:46,2026-11-25 17:11,Served,25
+L-127,Noah Bennett,demo.noah.bennett@university.edu,Lab Work,2026-11-25 16:11,2026-11-25 16:40,Served,29
+P-118,Noah Bennett,demo.noah.bennett@university.edu,Prescription Refill,2026-11-25 15:33,2026-11-25 15:43,Served,10
+P-121,Aisha Rahman,demo.aisha.rahman@university.edu,Prescription Refill,2026-11-25 15:13,2026-11-25 15:17,Left,4
+F-114,Noah Bennett,demo.noah.bennett@university.edu,Flu Shot,2026-11-25 15:02,2026-11-25 15:06,Served,4
+F-112,Grace Liu,demo.grace.liu@university.edu,Flu Shot,2026-11-25 14:14,2026-11-25 14:28,Served,14
+L-126,Mei Tanaka,demo.mei.tanaka@university.edu,Lab Work,2026-11-25 13:51,2026-11-25 13:57,Served,6
+P-117,Sam Okafor,demo.sam.okafor@university.edu,Prescription Refill,2026-11-25 13:49,2026-11-25 14:07,Served,18
+S-110,Omar Haddad,demo.omar.haddad@university.edu,Sick Visit,2026-11-25 13:05,2026-11-25 13:32,Served,27
+L-124,Ethan Walker,demo.ethan.walker@university.edu,Lab Work,2026-11-25 12:46,2026-11-25 12:55,Served,9
+P-122,Mei Tanaka,demo.mei.tanaka@university.edu,Prescription Refill,2026-11-25 12:33,2026-11-25 12:39,Served,6
+F-113,Noah Bennett,demo.noah.bennett@university.edu,Flu Shot,2026-11-25 11:22,2026-11-25 11:30,Served,8
+F-116,Sam Okafor,demo.sam.okafor@university.edu,Flu Shot,2026-11-25 11:13,2026-11-25 11:26,Served,13
+P-119,Mei Tanaka,demo.mei.tanaka@university.edu,Prescription Refill,2026-11-25 11:04,2026-11-25 11:20,Served,16
+F-115,Ethan Walker,demo.ethan.walker@university.edu,Flu Shot,2026-11-25 10:48,2026-11-25 10:55,Served,7
+L-123,Aisha Rahman,demo.aisha.rahman@university.edu,Lab Work,2026-11-25 10:43,2026-11-25 10:56,Served,13
+S-109,Priya Nair,demo.priya.nair@university.edu,Sick Visit,2026-11-25 10:14,2026-11-25 10:26,Served,12
+F-111,Hannah Schultz,demo.hannah.schultz@university.edu,Flu Shot,2026-11-25 10:01,2026-11-25 10:09,Served,8
+F-097,Omar Haddad,demo.omar.haddad@university.edu,Flu Shot,2026-11-24 15:48,2026-11-24 15:56,Served,8
+S-092,Grace Liu,demo.grace.liu@university.edu,Sick Visit,2026-11-24 15:07,2026-11-24 15:20,Served,13
+S-093,Sam Okafor,demo.sam.okafor@university.edu,Sick Visit,2026-11-24 14:58,2026-11-24 15:06,Served,8
+S-094,Priya Nair,demo.priya.nair@university.edu,Sick Visit,2026-11-24 14:49,2026-11-24 15:18,Served,29
+P-102,Lucas Moreau,demo.lucas.moreau@university.edu,Prescription Refill,2026-11-24 14:43,2026-11-24 14:47,Served,4
+L-104,Noah Bennett,demo.noah.bennett@university.edu,Lab Work,2026-11-24 14:00,2026-11-24 14:23,Served,23
+L-105,Lucas Moreau,demo.lucas.moreau@university.edu,Lab Work,2026-11-24 13:39,2026-11-24 14:03,Served,24
+L-108,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-24 13:05,2026-11-24 13:15,Served,10
+L-103,Aisha Rahman,demo.aisha.rahman@university.edu,Lab Work,2026-11-24 12:27,2026-11-24 12:40,Served,13
+L-107,Omar Haddad,demo.omar.haddad@university.edu,Lab Work,2026-11-24 11:49,2026-11-24 12:05,Served,16
+P-101,Hannah Schultz,demo.hannah.schultz@university.edu,Prescription Refill,2026-11-24 11:36,2026-11-24 11:45,Served,9
+F-100,Hannah Schultz,demo.hannah.schultz@university.edu,Flu Shot,2026-11-24 11:34,2026-11-24 11:39,Served,5
+S-095,Ethan Walker,demo.ethan.walker@university.edu,Sick Visit,2026-11-24 11:32,2026-11-24 11:48,Served,16
+F-099,Lucas Moreau,demo.lucas.moreau@university.edu,Flu Shot,2026-11-24 11:21,2026-11-24 11:28,Served,7
+F-096,Ethan Walker,demo.ethan.walker@university.edu,Flu Shot,2026-11-24 11:11,2026-11-24 11:19,Served,8
+F-098,Priya Nair,demo.priya.nair@university.edu,Flu Shot,2026-11-24 11:09,2026-11-24 11:19,Served,10
+L-106,Mei Tanaka,demo.mei.tanaka@university.edu,Lab Work,2026-11-24 11:02,2026-11-24 11:23,Served,21
+S-090,Ethan Walker,demo.ethan.walker@university.edu,Sick Visit,2026-11-24 10:06,2026-11-24 10:27,Served,21
+S-091,Lucas Moreau,demo.lucas.moreau@university.edu,Sick Visit,2026-11-24 09:16,2026-11-24 09:41,Served,25
+S-074,Aisha Rahman,demo.aisha.rahman@university.edu,Sick Visit,2026-11-23 16:43,2026-11-23 16:54,Served,11
+F-077,Aisha Rahman,demo.aisha.rahman@university.edu,Flu Shot,2026-11-23 15:43,2026-11-23 15:48,Served,5
+L-088,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-23 15:32,2026-11-23 15:55,Served,23
+L-089,Omar Haddad,demo.omar.haddad@university.edu,Lab Work,2026-11-23 15:04,2026-11-23 15:14,Served,10
+P-084,Mei Tanaka,demo.mei.tanaka@university.edu,Prescription Refill,2026-11-23 14:42,2026-11-23 14:47,Served,5
+L-087,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-23 14:01,2026-11-23 14:19,Served,18
+F-079,Mei Tanaka,demo.mei.tanaka@university.edu,Flu Shot,2026-11-23 13:50,2026-11-23 13:53,Left,3
+S-075,Mei Tanaka,demo.mei.tanaka@university.edu,Sick Visit,2026-11-23 13:23,2026-11-23 13:36,Served,13
+F-081,Jamie Rivera,demo.jamie.rivera@university.edu,Flu Shot,2026-11-23 12:54,2026-11-23 13:04,Served,10
+P-085,Grace Liu,demo.grace.liu@university.edu,Prescription Refill,2026-11-23 12:22,2026-11-23 12:31,Served,9
+F-080,Jamie Rivera,demo.jamie.rivera@university.edu,Flu Shot,2026-11-23 11:46,2026-11-23 11:57,Served,11
+P-082,Sam Okafor,demo.sam.okafor@university.edu,Prescription Refill,2026-11-23 11:33,2026-11-23 11:46,Served,13
+S-076,Hannah Schultz,demo.hannah.schultz@university.edu,Sick Visit,2026-11-23 11:12,2026-11-23 11:32,Served,20
+F-078,Hannah Schultz,demo.hannah.schultz@university.edu,Flu Shot,2026-11-23 10:57,2026-11-23 11:03,Left,6
+S-073,Jamie Rivera,demo.jamie.rivera@university.edu,Sick Visit,2026-11-23 09:53,2026-11-23 09:57,Left,4
+P-083,Jamie Rivera,demo.jamie.rivera@university.edu,Prescription Refill,2026-11-23 09:46,2026-11-23 09:57,Served,11
+P-086,Hannah Schultz,demo.hannah.schultz@university.edu,Prescription Refill,2026-11-23 09:38,2026-11-23 09:55,Served,17
+F-062,Jamie Rivera,demo.jamie.rivera@university.edu,Flu Shot,2026-11-20 16:22,2026-11-20 16:29,Left,7
+S-057,Sam Okafor,demo.sam.okafor@university.edu,Sick Visit,2026-11-20 16:03,2026-11-20 16:04,Left,1
+L-069,Priya Nair,demo.priya.nair@university.edu,Lab Work,2026-11-20 15:43,2026-11-20 16:10,Served,27
+S-059,Aisha Rahman,demo.aisha.rahman@university.edu,Sick Visit,2026-11-20 14:38,2026-11-20 15:05,Served,27
+S-061,Aisha Rahman,demo.aisha.rahman@university.edu,Sick Visit,2026-11-20 13:55,2026-11-20 14:30,Served,35
+L-072,Hannah Schultz,demo.hannah.schultz@university.edu,Lab Work,2026-11-20 13:52,2026-11-20 14:04,Served,12
+L-068,Ethan Walker,demo.ethan.walker@university.edu,Lab Work,2026-11-20 13:49,2026-11-20 14:08,Served,19
+F-064,Noah Bennett,demo.noah.bennett@university.edu,Flu Shot,2026-11-20 11:26,2026-11-20 11:40,Served,14
+F-063,Sam Okafor,demo.sam.okafor@university.edu,Flu Shot,2026-11-20 11:21,2026-11-20 11:35,Served,14
+S-060,Sam Okafor,demo.sam.okafor@university.edu,Sick Visit,2026-11-20 11:13,2026-11-20 11:32,Served,19
+L-071,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-20 10:40,2026-11-20 11:06,Served,26
+F-065,Sam Okafor,demo.sam.okafor@university.edu,Flu Shot,2026-11-20 10:03,2026-11-20 10:07,Served,4
+L-070,Noah Bennett,demo.noah.bennett@university.edu,Lab Work,2026-11-20 10:01,2026-11-20 10:18,Served,17
+P-067,Diego Alvarez,demo.diego.alvarez@university.edu,Prescription Refill,2026-11-20 09:37,2026-11-20 09:46,Served,9
+S-058,Noah Bennett,demo.noah.bennett@university.edu,Sick Visit,2026-11-20 09:35,2026-11-20 10:09,Served,34
+P-066,Mei Tanaka,demo.mei.tanaka@university.edu,Prescription Refill,2026-11-20 09:33,2026-11-20 09:46,Served,13
+P-049,Grace Liu,demo.grace.liu@university.edu,Prescription Refill,2026-11-19 16:56,2026-11-19 17:04,Served,8
+P-048,Jamie Rivera,demo.jamie.rivera@university.edu,Prescription Refill,2026-11-19 14:52,2026-11-19 14:56,Left,4
+L-052,Priya Nair,demo.priya.nair@university.edu,Lab Work,2026-11-19 14:36,2026-11-19 14:48,Served,12
+F-044,Priya Nair,demo.priya.nair@university.edu,Flu Shot,2026-11-19 14:33,2026-11-19 14:37,Served,4
+L-051,Omar Haddad,demo.omar.haddad@university.edu,Lab Work,2026-11-19 14:13,2026-11-19 14:18,Left,5
+S-042,Grace Liu,demo.grace.liu@university.edu,Sick Visit,2026-11-19 13:59,2026-11-19 14:19,Served,20
+L-054,Grace Liu,demo.grace.liu@university.edu,Lab Work,2026-11-19 13:48,2026-11-19 14:13,Served,25
+P-047,Hannah Schultz,demo.hannah.schultz@university.edu,Prescription Refill,2026-11-19 12:20,2026-11-19 12:30,Served,10
+F-045,Mei Tanaka,demo.mei.tanaka@university.edu,Flu Shot,2026-11-19 11:27,2026-11-19 11:40,Served,13
+S-043,Hannah Schultz,demo.hannah.schultz@university.edu,Sick Visit,2026-11-19 10:45,2026-11-19 10:52,Served,7
+L-055,Noah Bennett,demo.noah.bennett@university.edu,Lab Work,2026-11-19 10:20,2026-11-19 10:46,Served,26
+L-056,Mei Tanaka,demo.mei.tanaka@university.edu,Lab Work,2026-11-19 10:16,2026-11-19 10:23,Left,7
+L-053,Sam Okafor,demo.sam.okafor@university.edu,Lab Work,2026-11-19 10:16,2026-11-19 10:23,Left,7
+F-046,Aisha Rahman,demo.aisha.rahman@university.edu,Flu Shot,2026-11-19 10:11,2026-11-19 10:20,Served,9
+P-050,Grace Liu,demo.grace.liu@university.edu,Prescription Refill,2026-11-19 10:01,2026-11-19 10:06,Served,5
+S-028,Mei Tanaka,demo.mei.tanaka@university.edu,Sick Visit,2026-11-18 16:53,2026-11-18 17:27,Served,34
+P-034,Priya Nair,demo.priya.nair@university.edu,Prescription Refill,2026-11-18 15:32,2026-11-18 15:41,Served,9
+S-029,Lucas Moreau,demo.lucas.moreau@university.edu,Sick Visit,2026-11-18 15:23,2026-11-18 15:30,Left,7
+P-035,Priya Nair,demo.priya.nair@university.edu,Prescription Refill,2026-11-18 14:58,2026-11-18 15:09,Served,11
+L-041,Priya Nair,demo.priya.nair@university.edu,Lab Work,2026-11-18 14:35,2026-11-18 14:45,Served,10
+S-026,Noah Bennett,demo.noah.bennett@university.edu,Sick Visit,2026-11-18 14:35,2026-11-18 14:42,Served,7
+L-036,Sam Okafor,demo.sam.okafor@university.edu,Lab Work,2026-11-18 14:24,2026-11-18 14:26,Left,2
+F-031,Mei Tanaka,demo.mei.tanaka@university.edu,Flu Shot,2026-11-18 14:15,2026-11-18 14:18,Served,3
+P-033,Omar Haddad,demo.omar.haddad@university.edu,Prescription Refill,2026-11-18 13:08,2026-11-18 13:18,Served,10
+S-027,Priya Nair,demo.priya.nair@university.edu,Sick Visit,2026-11-18 12:51,2026-11-18 12:56,Left,5
+L-039,Omar Haddad,demo.omar.haddad@university.edu,Lab Work,2026-11-18 12:29,2026-11-18 12:54,Served,25
+L-040,Grace Liu,demo.grace.liu@university.edu,Lab Work,2026-11-18 12:27,2026-11-18 12:43,Served,16
+L-038,Sam Okafor,demo.sam.okafor@university.edu,Lab Work,2026-11-18 12:20,2026-11-18 12:36,Served,16
+S-025,Lucas Moreau,demo.lucas.moreau@university.edu,Sick Visit,2026-11-18 11:12,2026-11-18 11:33,Served,21
+P-032,Lucas Moreau,demo.lucas.moreau@university.edu,Prescription Refill,2026-11-18 10:20,2026-11-18 10:32,Served,12
+F-030,Omar Haddad,demo.omar.haddad@university.edu,Flu Shot,2026-11-18 09:28,2026-11-18 09:42,Served,14
+L-037,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-18 09:22,2026-11-18 09:50,Served,28
+L-020,Grace Liu,demo.grace.liu@university.edu,Lab Work,2026-11-17 15:54,2026-11-17 16:15,Served,21
+S-008,Ethan Walker,demo.ethan.walker@university.edu,Sick Visit,2026-11-17 15:39,2026-11-17 16:09,Served,30
+P-016,Hannah Schultz,demo.hannah.schultz@university.edu,Prescription Refill,2026-11-17 14:55,2026-11-17 15:05,Served,10
+F-012,Sam Okafor,demo.sam.okafor@university.edu,Flu Shot,2026-11-17 14:47,2026-11-17 14:50,Served,3
+F-009,Sam Okafor,demo.sam.okafor@university.edu,Flu Shot,2026-11-17 14:37,2026-11-17 14:40,Served,3
+P-018,Ethan Walker,demo.ethan.walker@university.edu,Prescription Refill,2026-11-17 14:36,2026-11-17 14:41,Served,5
+L-023,Jamie Rivera,demo.jamie.rivera@university.edu,Lab Work,2026-11-17 14:25,2026-11-17 14:37,Served,12
+F-013,Ethan Walker,demo.ethan.walker@university.edu,Flu Shot,2026-11-17 13:18,2026-11-17 13:22,Served,4
+F-011,Noah Bennett,demo.noah.bennett@university.edu,Flu Shot,2026-11-17 13:13,2026-11-17 13:20,Served,7
+L-021,Hannah Schultz,demo.hannah.schultz@university.edu,Lab Work,2026-11-17 12:59,2026-11-17 13:28,Served,29
+P-019,Priya Nair,demo.priya.nair@university.edu,Prescription Refill,2026-11-17 12:42,2026-11-17 12:49,Left,7
+P-014,Sam Okafor,demo.sam.okafor@university.edu,Prescription Refill,2026-11-17 11:54,2026-11-17 12:02,Served,8
+P-015,Hannah Schultz,demo.hannah.schultz@university.edu,Prescription Refill,2026-11-17 11:37,2026-11-17 11:53,Served,16
+S-007,Diego Alvarez,demo.diego.alvarez@university.edu,Sick Visit,2026-11-17 11:32,2026-11-17 12:07,Served,35
+P-017,Hannah Schultz,demo.hannah.schultz@university.edu,Prescription Refill,2026-11-17 11:26,2026-11-17 11:44,Served,18
+L-022,Lucas Moreau,demo.lucas.moreau@university.edu,Lab Work,2026-11-17 11:19,2026-11-17 11:40,Served,21
+F-010,Lucas Moreau,demo.lucas.moreau@university.edu,Flu Shot,2026-11-17 11:06,2026-11-17 11:19,Served,13
+L-024,Hannah Schultz,demo.hannah.schultz@university.edu,Lab Work,2026-11-17 09:41,2026-11-17 10:10,Served,29

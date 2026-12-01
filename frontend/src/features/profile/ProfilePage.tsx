@@ -31,8 +31,8 @@ export function ProfilePage() {
   return (
     <div className="profile-page">
       <PageHeader
-        title="Your profile"
-        description="Keep your personal details and preferences up to date."
+        title="My profile"
+        description="Update your name, optional contact details and preferences. Your email stays linked to your sign-in account."
         actions={user?.role === 'admin' ? <Link to="/admin" className="btn btn-ghost">Admin dashboard</Link> : undefined}
       />
       {error && (

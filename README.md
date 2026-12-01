@@ -25,7 +25,7 @@ backend/
 │   ├── services.py      # service routes and validation (status comes from the service's Queue row)
 │   ├── queue_store.py   # SQLite queues: ordering, join/leave/serve, position updates
 │   ├── queues.py        # /api/queues routes for patients and admins
-│   ├── wait_time.py     # reusable people-ahead × duration calculation
+│   ├── wait_time.py     # basic wait calculation and history-assisted smart estimate
 │   ├── notifications.py # authenticated notification/read-state endpoints (Module 5)
 │   ├── notification_store.py # SQLite notifications and sent/viewed state
 │   ├── history.py       # authenticated visit-history endpoint (Module 6)
@@ -75,7 +75,7 @@ Styling follows the shared theme. **Read [frontend/THEMING.md](frontend/THEMING.
 - **Sessions:** signing in returns a token that lasts **7 days**. It's kept in the browser and re-checked with the server on every page load. **Sign out** revokes it on the server.
 - **Roles:** an account is an **admin** when the name part of its email (before the @) contains "admin"; everyone else is a patient. The role always comes from the server, and admin pages require it.
 - **Service management** (`/admin/services`): admins create, edit and delete services through the backend. The admin dashboard can open or close a service. The patient dashboard and join page load this same list, including new services. Services are saved in SQLite and survive restarts; each service's open/closed status is its queue's status. Deleting a service archives it rather than erasing it, so patients' past visits keep their service.
-- **Wait estimates (Module 4):** the backend calculates each service's estimated wait and returns `estimatedWaitMinutes`. Service cards on the dashboard and join page display this response value.
+- **Smart wait estimates (Final project):** the backend blends the current queue calculation with recent served-visit history and returns `estimatedWaitMinutes`. The student dashboard, join page and queue status display the API value. See [Smart wait-time estimation](#smart-wait-time-estimation-module-4--final-project).
 - **Queue management (Module 3):** patients join and leave a service's queue through the backend. Admins view each queue (`/admin/queue`), serve the next person, and can mark a patient urgent. Queues are ordered by priority (urgent first), then arrival order. Queues and entries are saved in SQLite and survive backend restarts.
 - **Reports** (`/admin/reports`, admins only): queue usage statistics (visits, patients served, served rate, average and longest wait, busiest hour, waiting now), each service's details and activity, and each patient's queue participation history. Filter by date range and service, then download the same report as **CSV** or **PDF**. See [Report endpoints](#report-endpoints-final-project).
 - **Route guards:** signed-out users who open a signed-in page are sent to `/login`. Signed-in users who open `/login` or `/register` go to `/admin` or `/dashboard` depending on their role.
@@ -258,20 +258,29 @@ An entry includes `id`, `ticket`, `serviceId`, `serviceName`, `email`, `priority
 - Closed services can't be joined (`409`), but admins can still serve the people already waiting.
 - Leaving when you aren't waiting returns `404`. Leaving moves everyone behind you up.
 - Whenever someone's position changes, the backend adds an update (`moved`, `almost-ready` at position 2 or better, `delayed` if they moved back, `served`). The Queue status feed and notifications show these.
-- Each estimate is `estimate_wait(position - 1, duration)`, using the service's current duration.
+- Each estimate uses `estimate_smart_wait(position - 1, duration, historical_average_wait)`, using the service's current duration and recent served-visit history. The next person in line always has zero estimated queue wait.
 - On every start, the backend seeds demo patients: 4 in Sick Visit and 2 in Flu Shot.
 
 Unknown services return `404` (`Service not found.`), and an entry ID that isn't waiting in that queue returns `404`. Invalid priorities or extra fields return `422`. Patients calling admin routes get `403`.
 
-### Wait-time estimation (Module 4)
+### Smart wait-time estimation (Module 4 / Final project)
 
-`app/wait_time.py` provides `estimate_wait(people_ahead, duration_minutes)`. It returns the number of people ahead multiplied by the expected minutes per patient. Counts must be non-negative whole numbers and durations must be positive whole numbers; invalid values raise `ValueError`.
+QueueSmart's smart feature is a **rules-based, history-assisted wait estimate**. It combines the number of people currently ahead with observed waiting times for the same clinic service. It requires no external AI API or machine-learning model.
 
-Service previews pass `queueLength` as the number of people ahead. For example, Sick Visit starts with 4 people waiting at 12 minutes each, so its API estimate is 48 minutes. Empty queues return zero. Closed services still include a numeric estimate, while the UI displays "Unavailable".
+**How it works:**
 
-The queue endpoints (Module 3) reuse the same helper for each entry by passing `position - 1` and the service duration. A person at position 1 has no one ahead and waits zero estimated minutes.
+1. `estimate_wait(people_ahead, duration_minutes)` calculates the live baseline: people ahead × the service's expected duration.
+2. `HistoryStore.average_wait_for_service()` reads up to the **20 most recently finished served visits** for that service from SQLite and averages their recorded `waited_minutes`. Visits where someone left the queue are excluded.
+3. When history exists, `estimate_smart_wait()` returns `round(0.75 × live baseline + 0.25 × historical average)` in whole minutes.
+4. Without served-visit history, it returns the live baseline. With no one ahead, it always returns **0**, even when history exists.
 
-Tests cover normal estimates, zero wait, invalid values, changed queue counts and durations, and preventing clients from overriding the calculated field.
+For example, four people ahead at 12 minutes each gives a live baseline of 48 minutes. If recent served visits averaged 24 minutes, the smart estimate is `round(0.75 × 48 + 0.25 × 24) = 42 minutes`. Without history, the same queue returns 48 minutes.
+
+**What makes it smart and how it helps students:** the estimate responds to both the current line and the service's recent recorded experience instead of relying only on a fixed duration. The current queue has the larger weight so it remains the primary signal. Students can review this estimate before joining and follow it as their position changes. It is an estimate, not an appointment time or a guarantee; improved prediction accuracy has not been measured. Historical waits also reflect past queue lengths and do not directly measure treatment duration.
+
+**Integration:** serving a patient records the completed visit and actual elapsed wait in the persistent History table. The service API passes `queueLength` as people ahead for a prospective student; the queue API passes `position - 1` for a student already waiting. Both use the same smart helper and the same service-specific history. Their responses expose `estimatedWaitMinutes`, which the dashboard service cards, join page and My queue page display. Queue status refreshes every three seconds; service previews reload when their page opens or the tab regains focus. Closed services still return a numeric estimate, while the student UI displays "Unavailable".
+
+Counts must be non-negative whole numbers, durations must be positive whole numbers, and supplied historical averages must be non-negative numbers; invalid values raise `ValueError`. Tests in `backend/tests/test_wait_time.py` cover the weighted calculation, missing history, zero wait and validation. API and database tests additionally cover queue changes, recorded history and response values.
 
 ### Notification endpoints (Module 5)
 
@@ -309,6 +318,8 @@ Both endpoints require an **admin** session (`401` without one, `403` for patien
 - `GET /api/reports/export?format=csv|pdf` downloads the same report. The CSV holds four stacked sections (Summary, Services, Patients, Visits) and opens in Excel; cells that start with `=`, `+`, `-` or `@` are prefixed with `'` so patient-entered names can't run as spreadsheet formulas. The PDF (ReportLab) has the same sections as tables with page numbers. Downloads are sent with `Cache-Control: no-store`.
 
 Wait statistics count **served** visits only, because patients who left never finished waiting. Reports read the History table, so they include visits from services that were later deleted.
+
+**Submission example:** [Generated CSV report](docs/examples/queuesmart-report-example.csv) and [generation steps, contents and access explanation](docs/examples/README.md). The example contains fictional data from a separate temporary database.
 
 **Demo data:** a new database has patients waiting but no finished visits yet. To fill reports for a demo, add two weeks of past weekday visits from 12 demo patients (it does nothing if visits are already saved; `--force` adds more):
 

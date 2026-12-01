@@ -2,7 +2,9 @@
 
 QueueSmart uses one set of CSS variables (design tokens) for every color, glass effect, spacing value and font size. Light, dark and system modes all come from the same tokens, so components never need to know which mode is active.
 
-The look: **red brand color** on **solid neutral backgrounds**, with slightly translucent panels.
+The look: **red brand color**, warm neutral backgrounds and deep green photo banners, with opaque clinic panels, restrained borders and small shadows. The student portal prioritizes clear task labels and concise guidance. `ClinicBrand` supplies the shared stethoscope mark and campus-clinic identity. Real, locally hosted stock photos appear on authentication and both dashboards; credits and license links are in `public/images/CREDITS.md`.
+
+Photo sections use `--hero-bg`, `--hero-text`, `--hero-muted` and `--hero-shade` for readable overlays in both themes. `--color-bg-accent` supplies the subtle green tint on the page background. `ClinicPhotoBanner` keeps signed-in dashboard imagery consistent and moves the photograph above its text on narrow screens. Keep photographs out of forms, data tables and queue controls.
 
 ## Files
 
@@ -14,6 +16,7 @@ The look: **red brand color** on **solid neutral backgrounds**, with slightly tr
 | `src/theme/ThemeProvider.tsx` | React context. Exposes `useTheme()`. |
 | `src/components/ThemeToggle.tsx` | The Light / System / Dark switch. |
 | `src/components/AppHeader.tsx` | Top bar for signed-out pages (login, register). |
+| `src/components/ClinicBrand.tsx` | Shared QueueSmart mark and Campus health clinic subtitle for student and staff headers. |
 | `src/components/AppShell.tsx` | Layout for signed-in pages: sidebar with navigation, theme switch and sign out. Becomes a slide-in drawer below 900px. |
 | `index.html` | Small inline script that applies the saved theme before first paint, so there's no flash. |
 
@@ -21,7 +24,7 @@ The look: **red brand color** on **solid neutral backgrounds**, with slightly tr
 
 1. **Use tokens, never raw colors.** Write `color: var(--color-text-muted)`, not `color: #52525b`. Raw hex values belong only in `tokens.css`.
 2. **New token? Add it to both blocks** in `tokens.css` (light and dark), then list it below.
-3. **Panels use `.glass`.** Don't rebuild the frosted effect per component.
+3. **Panels use `.glass`.** This existing shared class now creates an opaque panel; reuse it instead of adding custom shadows and borders per page.
 4. **Spacing uses the 4px scale** (`--space-*`). Avoid one-off pixel values.
 
 ## Light / dark / system
@@ -41,7 +44,7 @@ setPreference('dark')
 
 ## Panels (`.glass`)
 
-`.glass` gives a slightly translucent panel with a thin border and soft shadow. The page background is a solid color, so panels read as clean cards; the blur only shows where content scrolls underneath (the mobile top bar and menu):
+`.glass` gives an opaque panel with a thin border and a small shadow. The class name is retained for compatibility across the student and admin screens. Panels stay readable without relying on background blur:
 
 ```tsx
 <section className="glass">…</section>
@@ -51,12 +54,11 @@ It's built from these tokens, so tune the look here instead of in components:
 
 | Token | Purpose |
 |---|---|
-| `--glass-bg` | Panel fill (translucent) |
-| `--glass-bg-strong` | Near-solid fill for dialogs, the mobile menu, and browsers without blur |
+| `--glass-bg` | Opaque panel fill |
+| `--glass-bg-strong` | Opaque fill for dialogs and the mobile menu |
 | `--glass-border` | Thin edge around the panel |
 | `--glass-highlight` | Inner top highlight |
-| `--glass-blur` | Blur amount (default `20px`) |
-| `--glass-saturate` | Color boost behind the panel |
+| `--glass-blur` / `--glass-saturate` | Legacy effect tokens retained for compatibility; the shared panel does not apply blur |
 | `--glass-shadow` | Drop shadow |
 
 **Inside a panel**, don't reuse `--glass-bg` (it would vanish against the panel). Use the surface tints instead:
@@ -99,8 +101,9 @@ It's built from these tokens, so tune the look here instead of in components:
 
 | Class | What it is |
 |---|---|
-| `.glass` | Frosted panel |
+| `.glass` | Opaque bordered panel |
 | `.btn` + `.btn-primary` / `.btn-ghost` / `.btn-danger` | Buttons. Add `.btn-block` for full width, `.btn-pill` for rounded ends. |
+| `.btn-secondary` | Bordered secondary action, including service review links. |
 | `.btn-danger-hover` | Quiet outline button that turns solid red on hover (sign out) |
 | `.badge` + `.badge-success` / `-warning` / `-danger` / `-neutral` / `-primary` | Small rounded status labels |
 | `.alert` + `.alert-error` / `.alert-success` / `.alert-warning` | Inline status messages |

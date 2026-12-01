@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { LuArrowRight, LuLogOut } from 'react-icons/lu'
+import { LuCircleCheck, LuInfo, LuLogOut } from 'react-icons/lu'
 import { Link, useSearchParams } from 'react-router'
 import { ClinicServiceCard } from '../../components/ClinicServiceCard'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -16,8 +16,9 @@ export function JoinQueuePage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const { queue, joinQueue, leaveQueue } = useQueue()
+  const [pendingAction, setPendingAction] = useState<'join' | 'leave' | null>(null)
+  const busy = pendingAction !== null
+  const { queue, loading: queueLoading, error: queueError, joinQueue, leaveQueue } = useQueue()
   const { services, loading, error: servicesError } = useServices()
   const selectedService = services.find((service) => service.id === selected)
   const active = queue && queue.status !== 'served'
@@ -26,37 +27,39 @@ export function JoinQueuePage() {
     event.preventDefault()
     setNotice('')
     if (!selectedService) { setError('Select a clinic service before joining.'); return }
-    setBusy(true)
+    setPendingAction('join')
     const issue = await joinQueue(selectedService)
-    setBusy(false)
+    setPendingAction(null)
     setError(issue ?? '')
     if (!issue) setNotice(`You joined the ${selectedService.name} queue. Your position will update automatically.`)
   }
 
   async function handleLeave() {
     setConfirmLeave(false)
-    setBusy(true)
+    setPendingAction('leave')
+    setNotice('')
     const issue = await leaveQueue()
-    setBusy(false)
-    setError('')
-    setNotice(issue ?? 'You left the queue. Your visit is saved to History, and you can join another service.')
+    setPendingAction(null)
+    setError(issue ?? '')
+    if (!issue) setNotice('You left the queue. This visit is saved to Visit history, and you can join another service.')
   }
 
   return (
     <>
-      <PageHeader title="Join a queue" description="Choose the campus clinic service you need and check the wait before joining." />
-      {notice && <p className="alert alert-success" role="status">{notice}</p>}
+      <PageHeader title="Join a clinic queue" description="Select the service you need, review the estimated wait and confirm when you're ready to join." />
+      {notice && <div className="alert alert-success join-notice" role="status"><LuCircleCheck aria-hidden="true" /><span>{notice} {active && <Link to="/queue">View my queue</Link>}</span></div>}
+      {error && <p id="join-error" className="alert alert-error" role="alert">{error}</p>}
       {loading && <p role="status">Loading services…</p>}
       {servicesError && <p className="alert alert-error" role="alert">{servicesError}</p>}
       {!loading && !servicesError && services.length === 0 && <p>No clinic services are available yet.</p>}
       <div className="join-layout">
         <section className="join-panel glass" aria-labelledby="join-service-title">
-          <h2 id="join-service-title">Choose a clinic service</h2>
-          <p className="join-muted">You can be in one service queue at a time. Wait times are estimates and may change.</p>
+          <h2 id="join-service-title">Which service do you need?</h2>
+          <p className="join-muted">Review the details below before joining. You can hold a place in one queue at a time.</p>
           <form className="join-form" onSubmit={handleJoin} noValidate>
             <div className="join-field">
               <label htmlFor="clinic-service">Clinic service <span className="join-muted">(required)</span></label>
-              <select id="clinic-service" value={selected} required aria-invalid={Boolean(error)}
+              <select id="clinic-service" value={selected} required disabled={loading || Boolean(servicesError) || busy} aria-invalid={Boolean(error && !selectedService)}
                 aria-describedby={error ? 'join-error' : 'join-service-help'}
                 onChange={(event) => { setSelected(event.target.value); setError(''); setNotice('') }}>
                 <option value="">Select a service</option>
@@ -66,22 +69,24 @@ export function JoinQueuePage() {
                   </option>
                 ))}
               </select>
-              <p id="join-service-help" className="join-muted">Closed services are unavailable to join.</p>
-              {error && <p id="join-error" className="alert alert-error" role="alert">{error}</p>}
+              <p id="join-service-help" className="join-muted">Only open queues can be joined. Choosing a service does not join its queue yet.</p>
             </div>
             {selectedService && <ClinicServiceCard service={selectedService} />}
+            <p className="join-estimate-note"><LuInfo aria-hidden="true" /><span>Wait estimates use the current line and recent wait history when available. They can change as the queue moves.</span></p>
             {active && <p className="alert alert-warning">You're already in the {queue.service.name} queue. Leave your current queue before joining another.</p>}
-            <button className="btn btn-primary" type="submit" disabled={busy || Boolean(active) || loading || Boolean(servicesError) || selectedService?.status !== 'open'}>
-              Join queue <LuArrowRight aria-hidden="true" />
+            <button className="btn btn-primary" type="submit" disabled={busy || Boolean(active) || loading || queueLoading || Boolean(queueError) || Boolean(servicesError) || selectedService?.status !== 'open'}>
+              {pendingAction === 'join' ? 'Joining queue…' : selectedService ? `Join ${selectedService.name} queue` : 'Select a service to join'}
             </button>
           </form>
         </section>
 
         <section className="join-panel glass" aria-labelledby="join-current-title">
           <div className="join-panel__heading">
-            <h2 id="join-current-title">Your current queue</h2>
+            <h2 id="join-current-title">My current queue</h2>
             {queue && <QueueStatusBadge status={queue.status} />}
           </div>
+          {queueLoading && <p className="join-muted" role="status">Checking your current queue…</p>}
+          {queueError && <p className="alert alert-error" role="alert">{queueError}</p>}
           {queue ? (
             <>
               <h3>{queue.service.name}</h3>
@@ -90,17 +95,17 @@ export function JoinQueuePage() {
                 <>
                   <dl className="join-stats">
                     <div><dt>Position</dt><dd>#{queue.position}</dd></div>
-                    <div><dt>Smart estimated wait</dt><dd>{queue.peopleAhead === 0 ? "You're next" : `~${formatMinutes(queue.estimatedWaitMinutes)}`}</dd></div>
+                    <div><dt>Estimated wait</dt><dd>{queue.peopleAhead === 0 ? "You're next" : `~${formatMinutes(queue.estimatedWaitMinutes)}`}</dd></div>
                   </dl>
                   <p className="join-muted" aria-live="polite">{queue.updates[0].message}</p>
-                  <Link to="/queue" className="btn btn-primary">View queue status</Link>
+                  <Link to="/queue" className="btn btn-primary">Track my place in line</Link>
                   <button type="button" className="btn btn-danger-hover" disabled={busy} onClick={() => setConfirmLeave(true)}>
-                    <LuLogOut aria-hidden="true" /> Leave queue
+                    <LuLogOut aria-hidden="true" /> {pendingAction === 'leave' ? 'Leaving queue…' : 'Leave this queue'}
                   </button>
                 </>
               ) : <p>Your visit is complete and saved to <Link to="/history">History</Link>. You can join another service.</p>}
             </>
-          ) : <p className="join-muted">You're not in a queue yet. Select an open service to get started.</p>}
+          ) : !queueLoading && !queueError ? <><p className="join-empty-title">No active queue</p><p className="join-muted">Once you join, your ticket, place in line and estimated wait will appear here.</p></> : null}
         </section>
       </div>
       <ConfirmDialog open={confirmLeave} title="Leave this queue?" tone="danger" confirmLabel="Leave queue"

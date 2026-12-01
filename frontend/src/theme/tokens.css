@@ -20,7 +20,12 @@
   --color-text-subtle: #71717a;
 
   /* Surfaces: a solid page color, with tints for things inside panels */
-  --color-bg: #f4f4f5;
+  --color-bg: #f2f3ef;
+  --color-bg-accent: rgba(35, 86, 77, 0.08);
+  --hero-bg: #183e38;
+  --hero-text: #ffffff;
+  --hero-muted: #e0eeeb;
+  --hero-shade: rgba(24, 62, 56, 0.65);
   --surface-subtle: rgba(24, 24, 27, 0.04);
   --surface-selected: rgba(185, 28, 28, 0.08);
 
@@ -39,13 +44,13 @@
   --overlay-bg: rgba(24, 24, 27, 0.4);
 
   /* Glass (frosted panels) */
-  --glass-bg: rgba(255, 255, 255, 0.8);
-  --glass-bg-strong: rgba(255, 255, 255, 0.94);
-  --glass-border: rgba(24, 24, 27, 0.08);
+  --glass-bg: #ffffff;
+  --glass-bg-strong: #ffffff;
+  --glass-border: #e2e5e9;
   --glass-highlight: rgba(255, 255, 255, 0.9);
   --glass-blur: 20px;
   --glass-saturate: 160%;
-  --glass-shadow: 0 4px 24px rgba(24, 24, 27, 0.06);
+  --glass-shadow: 0 1px 3px rgba(24, 24, 27, 0.035);
 
   /* Form fields */
   --field-bg: #ffffff;
@@ -64,14 +69,14 @@
   --space-10: 2.5rem;
 
   /* Radius */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-full: 999px;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --text-xs: 0.75rem;
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
@@ -96,7 +101,12 @@
   --color-text-muted: #a1a1aa;
   --color-text-subtle: #8b8b94;
 
-  --color-bg: #111113;
+  --color-bg: #14161a;
+  --color-bg-accent: rgba(75, 132, 114, 0.12);
+  --hero-bg: #102e29;
+  --hero-text: #ffffff;
+  --hero-muted: #e0eeeb;
+  --hero-shade: rgba(16, 46, 41, 0.65);
   --surface-subtle: rgba(255, 255, 255, 0.05);
   --surface-selected: rgba(248, 113, 113, 0.14);
 
@@ -109,11 +119,11 @@
 
   --overlay-bg: rgba(0, 0, 0, 0.6);
 
-  --glass-bg: rgba(39, 39, 42, 0.7);
-  --glass-bg-strong: rgba(39, 39, 42, 0.94);
-  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg: #1d2025;
+  --glass-bg-strong: #1d2025;
+  --glass-border: #343840;
   --glass-highlight: rgba(255, 255, 255, 0.05);
-  --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 
   --field-bg: rgba(255, 255, 255, 0.04);
   --field-border: rgba(255, 255, 255, 0.14);
