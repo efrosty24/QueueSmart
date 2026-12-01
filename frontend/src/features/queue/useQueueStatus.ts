@@ -12,16 +12,23 @@ export function useQueueStatus() {
   const { token } = useAuth()
   const [entry, setEntry] = useState<QueueEntryResponse | null>(null)
   const [now, setNow] = useState(Date.now)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const apply = useCallback((next: QueueEntryResponse | null) => {
     setEntry(next)
     setNow(Date.now())
+    setLoading(false)
+    setError(null)
   }, [])
 
   const refresh = useCallback(async () => {
     try {
       apply(await fetchMyQueue(token))
-    } catch { /* Keep the last known state; the next poll tries again. */ }
+    } catch (err) {
+      setError(errorMessage(err, 'Could not check your current queue. We will try again automatically.'))
+      setLoading(false)
+    }
   }, [apply, token])
 
   useEffect(() => {
@@ -30,7 +37,11 @@ export function useQueueStatus() {
     const load = () => {
       fetchMyQueue(token)
         .then((next) => { if (!cancelled) apply(next) })
-        .catch(() => { /* Keep the last known state; the next poll tries again. */ })
+        .catch((err: unknown) => {
+          if (cancelled) return
+          setError(errorMessage(err, 'Could not check your current queue. We will try again automatically.'))
+          setLoading(false)
+        })
     }
     load()
     const timer = setInterval(load, POLL_MS)
@@ -69,5 +80,5 @@ export function useQueueStatus() {
     }
   }
 
-  return { now, queue, joinQueue: join, leaveQueue: leave }
+  return { now, queue, loading, error, joinQueue: join, leaveQueue: leave }
 }

@@ -11,11 +11,14 @@
   margin: 0;
   font-size: var(--text-2xl);
   line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
 .page-header p {
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
+  max-width: 42rem;
+  line-height: 1.65;
 }
 
 .page-header__actions {

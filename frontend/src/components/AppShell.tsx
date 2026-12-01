@@ -4,18 +4,19 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ThemeToggle } from './ThemeToggle'
+import { ClinicBrand } from './ClinicBrand'
 import { useNotifications } from '../features/notifications/NotificationsProvider'
 // Brand styles (.app-brand) are shared with the signed-out header.
 import './AppHeader.css'
 import './AppShell.css'
 
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LuLayoutDashboard },
-  { to: '/join-queue', label: 'Join queue', icon: LuPlus },
-  { to: '/queue', label: 'Queue status', icon: LuListOrdered },
-  { to: '/history', label: 'History', icon: LuHistory },
-  { to: '/notifications', label: 'Notifications', icon: LuBell },
-  { to: '/profile', label: 'Profile', icon: LuUser },
+  { to: '/dashboard', label: 'Clinic overview', description: 'Services and your latest updates', icon: LuLayoutDashboard },
+  { to: '/join-queue', label: 'Join a queue', description: 'Choose a service and see the wait', icon: LuPlus },
+  { to: '/queue', label: 'My queue', description: 'Check your place in line', icon: LuListOrdered },
+  { to: '/history', label: 'Visit history', description: 'Review your past clinic queues', icon: LuHistory },
+  { to: '/notifications', label: 'Notifications', description: 'Read updates about your visit', icon: LuBell },
+  { to: '/profile', label: 'My profile', description: 'Manage your details', icon: LuUser },
 ]
 
 // Layout for every signed-in page: sidebar on the left, page content on the right.
@@ -27,16 +28,36 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!navOpen) return
     closeButtonRef.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNavOpen(false)
+      if (event.key === 'Escape') {
+        setNavOpen(false)
+        window.requestAnimationFrame(() => menuButtonRef.current?.focus())
+      }
+      if (event.key === 'Tab') {
+        const elements = sidebarRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled)')
+        if (!elements?.length) return
+        const first = elements[0]
+        const last = elements[elements.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [navOpen])
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 901px)')
+    const onResize = () => { if (desktop.matches) setNavOpen(false) }
+    desktop.addEventListener('change', onResize)
+    return () => desktop.removeEventListener('change', onResize)
+  }, [])
 
   const handleSignOut = () => {
     setConfirmSignOut(false)
@@ -46,8 +67,10 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      <header className="app-shell__topbar glass">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <header className="app-shell__topbar glass" inert={navOpen}>
         <button
+          ref={menuButtonRef}
           type="button"
           className="icon-button"
           onClick={() => setNavOpen(true)}
@@ -57,34 +80,35 @@ export function AppShell() {
         >
           <LuMenu aria-hidden="true" />
         </button>
-        <Brand />
+        <ClinicBrand />
       </header>
 
-      <aside id="app-sidebar" className={`sidebar glass${navOpen ? ' is-open' : ''}`} aria-label="Main">
+      <aside ref={sidebarRef} id="app-sidebar" className={`sidebar glass${navOpen ? ' is-open' : ''}`} role={navOpen ? 'dialog' : undefined} aria-modal={navOpen || undefined} aria-label="Clinic navigation">
         <div className="sidebar__top">
-          <Brand />
+          <ClinicBrand />
           <button
             ref={closeButtonRef}
             type="button"
             className="icon-button sidebar__close"
-            onClick={() => setNavOpen(false)}
+            onClick={() => { setNavOpen(false); window.requestAnimationFrame(() => menuButtonRef.current?.focus()) }}
             aria-label="Close menu"
           >
             <LuX aria-hidden="true" />
           </button>
         </div>
 
-        <nav className="sidebar__nav">
+        <nav className="sidebar__nav" aria-label="Student navigation">
+          <p className="sidebar__section-label">Student portal</p>
           <ul>
-            {navItems.map(({ to, label, icon: Icon }) => (
+            {navItems.map(({ to, label, description, icon: Icon }) => (
               <li key={to}>
                 <NavLink
                   to={to}
                   className="sidebar__link"
-                  onClick={() => setNavOpen(false)}
+                  onClick={() => { setNavOpen(false); window.requestAnimationFrame(() => document.getElementById('main-content')?.focus()) }}
                 >
                   <Icon aria-hidden="true" className="sidebar__link-icon" />
-                  {label}
+                  <span className="sidebar__link-text"><span>{label}</span><span className="sidebar__link-description">{description}</span></span>
 
                   {to === '/notifications' && unreadCount > 0 && (
                     <span className="badge badge-primary sidebar__notification-count">
@@ -117,9 +141,10 @@ export function AppShell() {
         </div>
       </aside>
 
-      {navOpen && <div className="app-shell__backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+      {navOpen && <div className="app-shell__backdrop" onClick={() => { setNavOpen(false); window.requestAnimationFrame(() => menuButtonRef.current?.focus()) }} aria-hidden="true" />}
 
-      <main className="app-shell__main">
+      <main className="app-shell__main" id="main-content" tabIndex={-1} inert={navOpen}>
+        <div className="portal-context"><span>Student health services</span><span>Campus clinic / Student portal</span></div>
         <Outlet />
       </main>
 
@@ -134,16 +159,5 @@ export function AppShell() {
         onCancel={() => setConfirmSignOut(false)}
       />
     </div>
-  )
-}
-
-function Brand() {
-  return (
-    <span className="app-brand">
-      <span className="app-brand__mark" aria-hidden="true">
-        Q
-      </span>
-      QueueSmart
-    </span>
   )
 }

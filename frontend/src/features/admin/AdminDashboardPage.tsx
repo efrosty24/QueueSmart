@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AppHeader } from '../../components/AppHeader'
+import { ClinicPhotoBanner } from '../../components/ClinicPhotoBanner'
 import { useAuth } from '../auth/AuthProvider'
 import { fetchServices, setQueueStatus, type Service } from './adminApi'
 import './admin.css'
@@ -75,11 +76,7 @@ export function AdminDashboardPage() {
       />
 
       <main className="admin-page__main">
-        <section className="admin-intro glass" aria-labelledby="admin-title">
-          <p className="admin-intro__eyebrow">Admin dashboard</p>
-          <h1 id="admin-title">Queue overview</h1>
-          <p className="admin-intro__note">Open or close a queue to control whether patients can join it.</p>
-        </section>
+        <ClinicPhotoBanner audience="staff" title="Keep clinic care moving." description="Review waiting patients, manage service availability and keep every queue moving. Open or close a queue below to control new entries." />
 
         {error && (
           <div className="alert alert-error" role="alert">

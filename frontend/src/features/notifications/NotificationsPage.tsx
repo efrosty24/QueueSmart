@@ -6,7 +6,7 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description="Queue updates and status changes, newest first."
+        description="Read updates about your clinic visit, newest first. Mark messages as read to keep track of what you've seen."
       />
       <NotificationsPanel />
     </>

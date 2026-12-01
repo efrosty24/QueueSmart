@@ -35,15 +35,17 @@ const updateIcons: Record<QueueEventKind, IconType> = {
 }
 
 export function QueueStatusPage() {
-  const { queue } = useQueue()
+  const { queue, loading, error } = useQueue()
 
   if (!queue) return (
     <>
-      <PageHeader title="Queue status" description="Your place in line updates automatically." />
+      <PageHeader title="My queue" description="Your ticket, place in line and estimated wait update automatically." />
       <section className="queue-card glass">
-        <h2 className="queue-card__title">You're not in a queue</h2>
-        <p>Select a campus clinic service to see its wait time and join the queue.</p>
-        <Link to="/join-queue" className="btn btn-primary">Find a clinic service</Link>
+        {loading ? <p role="status">Checking your current queue…</p> : error
+          ? <p className="alert alert-error" role="alert">{error}</p>
+          : <><h2 className="queue-card__title">No active queue</h2>
+            <p>Select a clinic service to review the estimated wait and join its queue.</p>
+            <Link to="/join-queue" className="btn btn-primary">Find a clinic service</Link></>}
       </section>
     </>
   )
@@ -51,10 +53,11 @@ export function QueueStatusPage() {
   return (
     <>
       <PageHeader
-        title="Queue status"
-        description="Your place in line updates automatically."
+        title="My queue"
+        description="Track your visit here. When your turn is close, head to the clinic and follow the updates below."
         actions={<QueueStatusBadge status={queue.status} />}
       />
+      {error && <p className="alert alert-error" role="alert">{error}</p>}
 
       {/* Screen readers hear each status change once, without re-reading the page. */}
       <p className="visually-hidden" aria-live="polite">
@@ -92,7 +95,7 @@ export function QueueStatusPage() {
               </div>
               <div className="queue-stat">
                 <dt>
-                  <LuClock aria-hidden="true" /> Smart estimated wait
+                  <LuClock aria-hidden="true" /> Estimated wait
                 </dt>
                 <dd>{queue.peopleAhead === 0 ? "You're next" : `About ${formatMinutes(queue.estimatedWaitMinutes)}`}</dd>
               </div>

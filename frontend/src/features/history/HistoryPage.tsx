@@ -26,7 +26,7 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="History" description="Clinic queues you've joined before." />
+      <PageHeader title="Visit history" description="Review the clinic queues you've completed or left, including your wait and the outcome of each visit." />
       {loading && <p role="status">Loading visit history…</p>}
       {error && <p className="alert alert-error" role="alert">{error}</p>}
 
