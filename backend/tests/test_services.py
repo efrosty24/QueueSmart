@@ -3,6 +3,7 @@ import pytest
 from app.queue_store import queues
 from app.service_store import ServiceStore
 from app.services import service_store
+from app.wait_time import estimate_smart_wait
 
 
 VALID_SERVICE = {
@@ -63,14 +64,21 @@ def test_update_changes_details_and_preserves_id_status_and_count(client, admin_
     assert updated in client.get("/api/services", headers=admin_headers).json()
 
 
-def test_estimate_uses_current_queue_count(client, patient_headers):
+def test_estimate_uses_current_queue_count_and_history(client, patient_headers):
+    # Serving 3 of the 4 demo patients leaves 1 waiting and records 3 served visits.
     for _ in range(3):
         queues.serve_next("sick-visit")
+    history_average = queues.history.average_wait_for_service("sick-visit")
 
     response = client.get("/api/services", headers=patient_headers)
 
     assert response.status_code == 200
-    assert response.json()[0]["estimatedWaitMinutes"] == 12
+    sick_visit = response.json()[0]
+    assert sick_visit["queueLength"] == 1
+    # The demo patients joined 24, 18 and 12 minutes ago, so recent served visits average about 18.
+    assert history_average == pytest.approx(18, abs=1)
+    # Smart estimate: the live count (1 x 12 min) calibrated by that history, not the plain 12.
+    assert sick_visit["estimatedWaitMinutes"] == estimate_smart_wait(1, 12, history_average) == 14
 
 
 @pytest.mark.parametrize("queue_status", ["closed", "open"])
