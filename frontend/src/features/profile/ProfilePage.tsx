@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
+import { SelectField } from '../../components/SelectField'
 import { TextArea } from '../../components/TextArea'
 import { TextField } from '../../components/TextField'
 import { useForm } from '../../hooks/useForm'
 import { errorMessage } from '../../lib/api'
 import { useAuth } from '../auth/AuthProvider'
 import { validateFullName } from '../auth/validation'
-import { fetchProfile, updateProfile, type ProfileValues, type UserProfile } from './profileApi'
+import {
+  fetchProfile,
+  MAX_NOTIFY_LEAD_MINUTES,
+  MIN_NOTIFY_LEAD_MINUTES,
+  NOTIFY_LEAD_OPTIONS,
+  updateProfile,
+  type UserProfile,
+} from './profileApi'
 import './profile.css'
 
 export function ProfilePage() {
@@ -32,7 +40,7 @@ export function ProfilePage() {
     <div className="profile-page">
       <PageHeader
         title="My profile"
-        description="Update your name, optional contact details and preferences. Your email stays linked to your sign-in account."
+        description="Update your name, optional contact details, preferences and when we notify you. Your email stays linked to your sign-in account."
         actions={user?.role === 'admin' ? <Link to="/admin" className="btn btn-ghost">Admin dashboard</Link> : undefined}
       />
       {error && (
@@ -49,12 +57,33 @@ export function ProfilePage() {
   )
 }
 
-function validateProfile(values: ProfileValues) {
+type ProfileFormValues = {
+  full_name: string
+  contact_info: string
+  preferences: string
+  notify_lead_minutes: string
+}
+
+function validateNotifyLead(value: string) {
+  const minutes = Number(value)
+  return Number.isInteger(minutes) && minutes >= MIN_NOTIFY_LEAD_MINUTES && minutes <= MAX_NOTIFY_LEAD_MINUTES
+    ? undefined
+    : `Choose a heads-up time between ${MIN_NOTIFY_LEAD_MINUTES} and ${MAX_NOTIFY_LEAD_MINUTES} minutes.`
+}
+
+function validateProfile(values: ProfileFormValues) {
   return {
     full_name: validateFullName(values.full_name),
     contact_info: values.contact_info.trim().length > 100 ? 'Use at most 100 characters.' : undefined,
     preferences: values.preferences.trim().length > 1000 ? 'Use at most 1,000 characters.' : undefined,
+    notify_lead_minutes: validateNotifyLead(values.notify_lead_minutes),
   }
+}
+
+// The standard choices, plus the saved value if it was set to something else through the API.
+function notifyLeadOptions(saved: number) {
+  const minutes = NOTIFY_LEAD_OPTIONS.includes(saved) ? NOTIFY_LEAD_OPTIONS : [...NOTIFY_LEAD_OPTIONS, saved].sort((a, b) => a - b)
+  return minutes.map((value) => ({ value: String(value), label: `${value} minutes before my turn` }))
 }
 
 function ProfileForm({ profile }: { profile: UserProfile }) {
@@ -66,13 +95,14 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
       full_name: profile.full_name,
       contact_info: profile.contact_info ?? '',
       preferences: profile.preferences ?? '',
+      notify_lead_minutes: String(profile.notify_lead_minutes),
     },
     validate: validateProfile,
     onSubmit: async (values) => {
       setError(null)
       setSaved(false)
       try {
-        await updateProfile(values, token)
+        await updateProfile({ ...values, notify_lead_minutes: Number(values.notify_lead_minutes) }, token)
         setSaved(true)
       } catch (err) {
         setError(errorMessage(err, 'Could not save your profile. Please try again.'))
@@ -100,6 +130,13 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
         maxLength={1000}
         disabled={submitting}
         {...fieldProps('preferences')}
+      />
+      <SelectField
+        label="Queue heads-up time"
+        hint="How much notice you need to get to the clinic, for example the walk from the library. We'll notify you when your estimated wait reaches this time."
+        options={notifyLeadOptions(profile.notify_lead_minutes)}
+        disabled={submitting}
+        {...fieldProps('notify_lead_minutes')}
       />
       <button type="submit" className="btn btn-primary" disabled={submitting}>
         {submitting ? 'Saving...' : 'Save profile'}

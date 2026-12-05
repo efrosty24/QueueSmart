@@ -2,7 +2,8 @@ import type { QueueEntryResponse, QueueEventKind } from './queueApi'
 
 export type QueueStatus = 'waiting' | 'almost-ready' | 'served'
 
-// Positions at or below this count as "almost ready" (matches the backend).
+// Positions at or below this show the "Almost ready" status. The heads-up notification
+// itself follows each patient's own heads-up time (smart notification timing, backend).
 export const ALMOST_READY_POSITION = 2
 
 export const CLINIC_LOCATION = 'Campus Health Center, front desk'

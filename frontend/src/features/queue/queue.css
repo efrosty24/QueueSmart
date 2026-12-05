@@ -278,6 +278,11 @@
   font-weight: 600;
 }
 
+.queue-details__link {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   .queue-layout {
     grid-template-columns: minmax(0, 1fr);
