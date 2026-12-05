@@ -20,7 +20,7 @@ def test_registration_creates_linked_profile_with_optional_details(client):
     assert saved.status_code == 200
     assert saved.json() == {
         "user_id": body["user"]["id"], "email": "new@university.edu", "full_name": "New Student",
-        "contact_info": "+1 555 0100", "preferences": "Contact me by phone.",
+        "contact_info": "+1 555 0100", "preferences": "Contact me by phone.", "notify_lead_minutes": 10,
     }
 
 

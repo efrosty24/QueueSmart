@@ -19,7 +19,12 @@ CREATE TABLE IF NOT EXISTS UserProfile (
     full_name TEXT NOT NULL
         CHECK (length(trim(full_name)) BETWEEN 1 AND 100 AND full_name = trim(full_name)),
     contact_info TEXT CHECK (contact_info IS NULL OR length(contact_info) <= 100),
-    preferences TEXT CHECK (preferences IS NULL OR length(preferences) <= 1000)
+    preferences TEXT CHECK (preferences IS NULL OR length(preferences) <= 1000),
+    -- Smart notification timing (final project): how many minutes of notice the patient
+    -- wants before their turn. Added by database.upgrade_schema on older databases, so
+    -- keep this definition identical to PROFILE_NOTIFY_LEAD_COLUMN there.
+    notify_lead_minutes INTEGER NOT NULL DEFAULT 10
+        CHECK (typeof(notify_lead_minutes) = 'integer' AND notify_lead_minutes BETWEEN 1 AND 60)
 );
 
 -- Queue tables are STRICT, so SQLite rejects values of the wrong data type.
