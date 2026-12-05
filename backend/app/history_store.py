@@ -61,12 +61,14 @@ class HistoryStore:
             ).fetchall()
             return [_visit(row) for row in rows]
 
-    def average_wait_for_service(self, service_id: str, *, sample_size: int = 20) -> float | None:
-        """Return the recent average served wait for a service, if history exists."""
+    def average_wait_for_service(self, service_id: str, *, sample_size: int = 20,
+                                 connection: sqlite3.Connection | None = None) -> float | None:
+        """Return the recent average served wait for a service, if history exists.
+        A queue change passes its transaction so the average includes a visit it just recorded."""
         if type(sample_size) is not int or sample_size <= 0:
             raise ValueError("Sample size must be a positive whole number.")
-        with self.database.connect() as connection:
-            row = connection.execute(
+        with (nullcontext(connection) if connection is not None else self.database.connect()) as conn:
+            row = conn.execute(
                 "SELECT avg(waited_minutes) AS average_wait FROM ("
                 "SELECT waited_minutes FROM History "
                 "WHERE service_id = ? AND outcome = 'served' "

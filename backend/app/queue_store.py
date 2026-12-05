@@ -18,16 +18,17 @@ from uuid import uuid4
 from .auth.store import SEED_PASSWORD, EmailTakenError, UserStore
 from .database import Database, database_path
 from .history_store import HistoryStore
+from .auth.schemas import DEFAULT_NOTIFY_LEAD_MINUTES
 from .notification_store import NotificationKind, NotificationStore
+from .notification_timing import HEADS_UP_EVENT_KEY, heads_up_due, heads_up_message
 from .service_store import ServiceStore
+from .wait_time import estimate_smart_wait
 
 EntryPriority = Literal["normal", "urgent"]
 EntryStatus = Literal["waiting", "served", "left"]
 QueueStatus = Literal["open", "closed"]
+# "almost-ready" updates come from databases saved before smart notification timing.
 UpdateKind = Literal["joined", "moved", "delayed", "almost-ready", "served"]
-
-# Positions at or below this count as "almost ready" (matches the frontend).
-ALMOST_READY_POSITION = 2
 
 
 class AlreadyQueuedError(Exception):
@@ -188,9 +189,7 @@ class QueueStore:
             entry = self._get(connection, entry_id)
             self._add_update(connection, entry, "joined",
                              f"You joined the {service_name} queue at position {position}.", now)
-            if position <= ALMOST_READY_POSITION:
-                self._notify(connection, entry, "almost-ready", "You're almost up. Head to the clinic now.", now,
-                             event_key="joined-ready")
+            self._send_heads_ups(connection, queue_id, now)
             return self._get(connection, entry_id)
 
     def leave(self, user_id: str, now: datetime | None = None) -> QueueEntry:
@@ -227,6 +226,15 @@ class QueueStore:
             connection.execute("UPDATE QueueEntry SET priority = ? WHERE entry_id = ?", (priority, entry_id))
             self._reposition(connection, entry.queue_id, now)
             return self._get(connection, entry_id)
+
+    def send_due_heads_ups(self, service_id: str, now: datetime | None = None) -> None:
+        """Re-checks the service's line for heads-ups that are now due, for changes that
+        don't move anyone: a patient changing their heads-up time, or a new service duration."""
+        now = now or datetime.now(UTC)
+        with self._write() as connection:
+            row = connection.execute("SELECT queue_id FROM Queue WHERE service_id = ?", (service_id,)).fetchone()
+            if row is not None:
+                self._send_heads_ups(connection, row["queue_id"], now)
 
     def remove_service(self, service_id: str, now: datetime | None = None) -> None:
         """A deleted service can't serve anyone: everyone waiting leaves and its queue closes.
@@ -335,7 +343,7 @@ class QueueStore:
         return update_id
 
     def _reposition(self, connection: sqlite3.Connection, queue_id: str, now: datetime) -> None:
-        """Renumbers the line and tells everyone whose place changed."""
+        """Renumbers the line, tells everyone whose place changed, then sends any heads-ups now due."""
         for position, entry in enumerate(self._line(connection, "e.queue_id = ?", queue_id), start=1):
             previous = entry.position
             if position == previous:
@@ -345,25 +353,62 @@ class QueueStore:
                 self._add_update(connection, entry, "delayed",
                                  f"The queue order changed, so you moved back to position {position}.", now)
             elif position == 1:
-                update_id = self._add_update(connection, entry, "moved", "You're next in line.", now)
-                if previous > ALMOST_READY_POSITION:
-                    self._notify(connection, entry, "almost-ready", "You're almost up. Head to the clinic now.", now,
-                                 event_key=f"front-ready:{update_id}")
-            elif position <= ALMOST_READY_POSITION:
-                self._add_update(connection, entry, "almost-ready",
-                                 "You're almost up. Head to the clinic now.", now)
+                self._add_update(connection, entry, "moved", "You're next in line.", now)
             else:
                 self._add_update(connection, entry, "moved", f"You moved up to position {position}.", now)
+        self._send_heads_ups(connection, queue_id, now)
+
+    def _send_heads_ups(self, connection: sqlite3.Connection, queue_id: str, now: datetime) -> None:
+        """Smart notification timing: sends the "time to head over" notification to each waiting
+        patient whose estimated wait is at or below their heads-up time, once per entry.
+
+        The estimate is the one the API shows (queues._view): the service's current duration
+        (or the join-time copy), blended with recent served history. Reads use this
+        transaction, so a visit just served or a position just changed is already counted."""
+        line = self._line(connection, "e.queue_id = ?", queue_id)
+        if not line:
+            return
+        service_id = line[0].service_id
+        service = connection.execute(
+            "SELECT expected_duration_minutes FROM Service WHERE service_id = ? AND deleted_at IS NULL", (service_id,),
+        ).fetchone()
+        average = self.history.average_wait_for_service(service_id, connection=connection)
+        placeholders = ", ".join("?" * len(line))
+        leads = dict(connection.execute(
+            "SELECT c.user_id, p.notify_lead_minutes FROM UserCredentials AS c "
+            f"JOIN UserProfile AS p ON p.email = c.email WHERE c.user_id IN ({placeholders})",
+            tuple(entry.user_id for entry in line),
+        ).fetchall())
+        # Entries already told to head over, including by the fixed position-2 rule in
+        # databases saved before this feature, aren't told again.
+        alerted = {row[0] for row in connection.execute(
+            f"SELECT entry_id FROM Notification WHERE kind = 'almost-ready' AND entry_id IN ({placeholders})",
+            tuple(entry.id for entry in line),
+        )}
+        for entry in line:
+            if entry.id in alerted:
+                continue
+            duration = service["expected_duration_minutes"] if service else entry.duration_minutes
+            estimate = estimate_smart_wait(entry.position - 1, duration, average)
+            if heads_up_due(estimate, leads.get(entry.user_id, DEFAULT_NOTIFY_LEAD_MINUTES)):
+                self._notify(connection, entry, "almost-ready", heads_up_message(estimate), now,
+                             event_key=HEADS_UP_EVENT_KEY)
 
     def _backfill_activity(self) -> None:
         """Upgrade existing A4 queue data; event keys and entry IDs make this safe to repeat."""
         with self._write() as connection:
             entries = _load(connection, connection.execute(_ENTRY_QUERY).fetchall())
+            # An entry with no notifications at all was saved before notifications existed, when
+            # joining at position 1 or 2 sent "almost ready". Newer entries already have theirs,
+            # and a heads-up (smart notification timing) is never rebuilt here.
+            notified = {row[0] for row in connection.execute("SELECT DISTINCT entry_id FROM Notification")}
             for entry in entries:
+                legacy = entry.id not in notified
                 for update in entry.updates:
                     self._notify(connection, entry, update.kind, update.message, update.at,
                                  event_key=f"update:{update.id}")
-                    if update.kind == "joined" and update.message.endswith((" position 1.", " position 2.")):
+                    if (legacy and update.kind == "joined"
+                            and update.message.endswith((" position 1.", " position 2."))):
                         self._notify(connection, entry, "almost-ready", "You're almost up. Head to the clinic now.",
                                      update.at, event_key="joined-ready")
                 if entry.status != "waiting":
