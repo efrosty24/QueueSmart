@@ -119,7 +119,7 @@ def test_position_changes_are_announced(queue_store, patient):
     a, b, c, d = (queue_store.get(entry_id) for entry_id in (a, b, c, d))
     assert [u.kind for u in a.updates] == ["joined", "delayed", "moved"]
     assert a.updates[1].message == "The queue order changed, so you moved back to position 2."
-    assert [u.message for u in b.updates][-1] == "You're almost up. Head to the clinic now."
+    assert [u.message for u in b.updates][-1] == "You moved up to position 2."
     assert [u.message for u in c.updates][-1] == "You moved up to position 3."
     assert [u.kind for u in d.updates] == ["joined", "moved", "served"]
 

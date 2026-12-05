@@ -9,7 +9,7 @@ from pathlib import Path
 from ..database import Database, database_path
 from .passwords import hash_password
 from .roles import Role, role_for_email
-from .schemas import ProfileDetails
+from .schemas import DEFAULT_NOTIFY_LEAD_MINUTES, ProfileDetails
 from .validation import validate_email, validate_new_password
 
 
@@ -29,6 +29,8 @@ class UserProfile:
     full_name: str
     contact_info: str | None
     preferences: str | None
+    # Smart notification timing: minutes of notice wanted before the patient's turn.
+    notify_lead_minutes: int = DEFAULT_NOTIFY_LEAD_MINUTES
 
 
 class EmailTakenError(Exception):
@@ -50,7 +52,7 @@ def _to_user(row: sqlite3.Row | None) -> User | None:
 
 
 _PROFILE_QUERY = """
-    SELECT c.user_id, p.email, p.full_name, p.contact_info, p.preferences
+    SELECT c.user_id, p.email, p.full_name, p.contact_info, p.preferences, p.notify_lead_minutes
     FROM UserProfile AS p JOIN UserCredentials AS c ON c.email = p.email
     WHERE c.user_id = ?
 """
@@ -63,10 +65,14 @@ class UserStore:
     def create(
         self, email: str, password: str, full_name: str,
         contact_info: str | None = None, preferences: str | None = None,
+        notify_lead_minutes: int | None = None,
     ) -> User:
         email = validate_email(email)
         validate_new_password(password)
-        profile = ProfileDetails(full_name=full_name, contact_info=contact_info, preferences=preferences)
+        profile = ProfileDetails(
+            full_name=full_name, contact_info=contact_info, preferences=preferences,
+            **({} if notify_lead_minutes is None else {"notify_lead_minutes": notify_lead_minutes}),
+        )
         user = User(
             id=str(uuid.uuid4()),
             email=email,
@@ -82,8 +88,10 @@ class UserStore:
                     (user.id, user.email, user.password_hash, user.role.value, user.created_at.isoformat()),
                 )
                 connection.execute(
-                    "INSERT INTO UserProfile (email, full_name, contact_info, preferences) VALUES (?, ?, ?, ?)",
-                    (user.email, profile.full_name, profile.contact_info or None, profile.preferences or None),
+                    "INSERT INTO UserProfile (email, full_name, contact_info, preferences, notify_lead_minutes) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (user.email, profile.full_name, profile.contact_info or None, profile.preferences or None,
+                     profile.notify_lead_minutes or DEFAULT_NOTIFY_LEAD_MINUTES),
                 )
         except sqlite3.IntegrityError as error:
             if error.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
@@ -111,13 +119,20 @@ class UserStore:
     def update_profile(
         self, user_id: str, full_name: str,
         contact_info: str | None = None, preferences: str | None = None,
+        notify_lead_minutes: int | None = None,
     ) -> UserProfile | None:
-        profile = ProfileDetails(full_name=full_name, contact_info=contact_info, preferences=preferences)
+        """Saves the profile. A notify_lead_minutes of None keeps the saved heads-up time."""
+        profile = ProfileDetails(
+            full_name=full_name, contact_info=contact_info, preferences=preferences,
+            **({} if notify_lead_minutes is None else {"notify_lead_minutes": notify_lead_minutes}),
+        )
         with self.database.connect() as connection:
             connection.execute(
-                "UPDATE UserProfile SET full_name = ?, contact_info = ?, preferences = ? "
+                "UPDATE UserProfile SET full_name = ?, contact_info = ?, preferences = ?, "
+                "notify_lead_minutes = coalesce(?, notify_lead_minutes) "
                 "WHERE email = (SELECT email FROM UserCredentials WHERE user_id = ?)",
-                (profile.full_name, profile.contact_info or None, profile.preferences or None, user_id),
+                (profile.full_name, profile.contact_info or None, profile.preferences or None,
+                 profile.notify_lead_minutes, user_id),
             )
             row = connection.execute(_PROFILE_QUERY, (user_id,)).fetchone()
             return UserProfile(**dict(row)) if row else None

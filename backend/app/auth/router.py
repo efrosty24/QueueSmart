@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from ..queue_store import queues
 from .dependencies import CurrentUser, get_current_user, get_token
 from .passwords import DUMMY_HASH, verify_password
 from .schemas import AuthResponse, LoginRequest, ProfileDetails, ProfileOut, RegisterRequest, UserOut
@@ -25,7 +26,8 @@ def _start_session(user: User) -> AuthResponse:
 def register(body: RegisterRequest) -> AuthResponse:
     """Creates an account and signs it in right away."""
     try:
-        user = users.create(body.email, body.password, body.full_name, body.contact_info, body.preferences)
+        user = users.create(body.email, body.password, body.full_name, body.contact_info, body.preferences,
+                            body.notify_lead_minutes)
     except EmailTakenError:
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists.") from None
     return _start_session(user)
@@ -57,9 +59,14 @@ def profile(user: CurrentUser) -> ProfileOut:
 
 @router.put("/profile")
 def update_profile(body: ProfileDetails, user: CurrentUser) -> ProfileOut:
-    saved = users.update_profile(user.id, body.full_name, body.contact_info, body.preferences)
+    saved = users.update_profile(user.id, body.full_name, body.contact_info, body.preferences,
+                                 body.notify_lead_minutes)
     if saved is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found.")
+    # A longer heads-up time can make a waiting patient's heads-up due right away.
+    entry = queues.current_for(user.id)
+    if entry is not None and entry.status == "waiting":
+        queues.send_due_heads_ups(entry.service_id)
     return ProfileOut(**asdict(saved))
 
 

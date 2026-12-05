@@ -70,12 +70,13 @@ Styling follows the shared theme. **Read [frontend/THEMING.md](frontend/THEMING.
 ## Features so far
 
 - **Login** (`/login`) and **Registration** (`/register`), backed by SQLite through the FastAPI auth module. Registration collects a full name, email and password. Email is the username.
-- **Profile** (`/profile`): view and update your full name, optional contact information and preferences. Saved accounts and profiles survive backend restarts. Patients open Profile from the sidebar; admins can open it from their dashboard.
+- **Profile** (`/profile`): view and update your full name, optional contact information, preferences and queue heads-up time. Saved accounts and profiles survive backend restarts. Patients open Profile from the sidebar; admins can open it from their dashboard.
 - Validation on both sides: email format (an allowlist that also blocks SQL-injection input), password rules (8–64 characters with an uppercase letter and a special character), and matching confirmation on sign-up. The server re-checks everything.
 - **Sessions:** signing in returns a token that lasts **7 days**. It's kept in the browser and re-checked with the server on every page load. **Sign out** revokes it on the server.
 - **Roles:** an account is an **admin** when the name part of its email (before the @) contains "admin"; everyone else is a patient. The role always comes from the server, and admin pages require it.
 - **Service management** (`/admin/services`): admins create, edit and delete services through the backend. The admin dashboard can open or close a service. The patient dashboard and join page load this same list, including new services. Services are saved in SQLite and survive restarts; each service's open/closed status is its queue's status. Deleting a service archives it rather than erasing it, so patients' past visits keep their service.
 - **Smart wait estimates (Final project):** the backend blends the current queue calculation with recent served-visit history and returns `estimatedWaitMinutes`. The student dashboard, join page and queue status display the API value. See [Smart wait-time estimation](#smart-wait-time-estimation-module-4--final-project).
+- **Smart notification timing (Final project):** each patient chooses how many minutes of notice they need, and the "time to head over" notification is sent when their estimated wait reaches it. See [Smart notification timing](#smart-notification-timing-final-project).
 - **Queue management (Module 3):** patients join and leave a service's queue through the backend. Admins view each queue (`/admin/queue`), serve the next person, and can mark a patient urgent. Queues are ordered by priority (urgent first), then arrival order. Queues and entries are saved in SQLite and survive backend restarts.
 - **Reports** (`/admin/reports`, admins only): queue usage statistics (visits, patients served, served rate, average and longest wait, busiest hour, waiting now), each service's details and activity, and each patient's queue participation history. Filter by date range and service, then download the same report as **CSV** or **PDF**. See [Report endpoints](#report-endpoints-final-project).
 - **Route guards:** signed-out users who open a signed-in page are sent to `/login`. Signed-in users who open `/login` or `/register` go to `/admin` or `/dashboard` depending on their role.
@@ -92,7 +93,7 @@ Authentication, services, queues, notifications and history all use the backend 
 
 - **Queue state** comes from the backend. A queue only moves when an admin serves someone, someone leaves, or a patient is marked urgent. To try it, sign in as the student in one browser and as the admin in another (or a private window), then serve the student from `/admin/queue`.
 - **History:** the server saves served and left visits in SQLite, including when an admin deletes an occupied service. It retains the service name, ticket, timestamps, outcome and actual elapsed wait. Records remain after joining another queue, changing browsers, signing in again or restarting the backend.
-- **Notifications:** the server saves queue events in SQLite, including joining and becoming close to being served (position 1 or 2). The feed remains available after leaving, joining another queue or restarting the backend. Sent/viewed state is stored in SQLite and exposed as the existing API's `read` boolean. The UI checks notifications and history every 3 seconds and when the tab regains focus.
+- **Notifications:** the server saves queue events in SQLite, including joining and the heads-up sent when the estimated wait reaches the patient's chosen heads-up time. The feed remains available after leaving, joining another queue or restarting the backend. Sent/viewed state is stored in SQLite and exposed as the existing API's `read` boolean. The UI checks notifications and history every 3 seconds and when the tab regains focus.
 - Patient service lists reload when the page opens or the tab regains focus.
 
 ## Setup
@@ -171,7 +172,7 @@ Assignment 4's **UserCredentials**, **UserProfile**, **Service**, **Queue**, **Q
 
 Python's built-in `sqlite3` module handles the database; no database server or extra dependency is required. The backend automatically creates `backend/data/queuesmart.sqlite3` and its tables on first start. To use another file, set `QUEUESMART_DATABASE_PATH` before starting the backend (for example, `$env:QUEUESMART_DATABASE_PATH = 'C:\data\queuesmart.sqlite3'` in PowerShell). Parent directories are created automatically. Local database files are ignored by Git.
 
-The executable [SQL schema](backend/app/schema.sql) defines the primary keys, unique constraints (email, active service name), required fields, length checks and foreign keys. `UserCredentials.user_id` is a UUID; `UserProfile.email` is both its primary key and a foreign key to the unique credentials email, creating a one-to-one relationship. The database cascades email changes and account deletions to the profile. Existing API role names are retained: `patient` represents User and `admin` represents Administrator.
+The executable [SQL schema](backend/app/schema.sql) defines the primary keys, unique constraints (email, active service name), required fields, length checks and foreign keys. `UserCredentials.user_id` is a UUID; `UserProfile.email` is both its primary key and a foreign key to the unique credentials email, creating a one-to-one relationship. `UserProfile.notify_lead_minutes` stores the patient's heads-up time (whole minutes, 1–60, default 10; see [Smart notification timing](#smart-notification-timing-final-project)). The database cascades email changes and account deletions to the profile. Existing API role names are retained: `patient` represents User and `admin` represents Administrator.
 
 **Service** stores each clinic service: `service_id` (primary key; the four demo services use readable IDs like `sick-visit`, new ones get a UUID), `name`, `description`, `expected_duration_minutes`, `priority` (`low`, `medium` or `high`), `created_at`, `updated_at` and `deleted_at`. Check constraints require every field and enforce the API's limits: names 1–100 characters on one line (no tabs, line breaks or double spaces), descriptions 1–1000, durations 1–480 whole minutes, and ISO 8601 timestamps. The table is `STRICT`. A partial unique index keeps active service names unique, ignoring case. Deleting a service through the API **archives** it (sets `deleted_at`) instead of removing the row: it disappears from listings and can't be changed or joined, but past queue entries, notifications and history still point at it, and its name can be reused.
 
@@ -206,17 +207,17 @@ Inserted if missing on startup (test values only):
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | `{full_name, email, password, contact_info?, preferences?}` | `201` `{token, expires_at, user}`, signed in right away |
+| `POST` | `/api/auth/register` | `{full_name, email, password, contact_info?, preferences?, notify_lead_minutes?}` | `201` `{token, expires_at, user}`, signed in right away |
 | `POST` | `/api/auth/login` | `{email, password}` | `200` `{token, expires_at, user}` |
 | `GET` | `/api/auth/me` | — | `200` `{id, email, role}` for the current token |
-| `GET` | `/api/auth/profile` | — | `200` `{user_id, email, full_name, contact_info, preferences}` for the current account |
-| `PUT` | `/api/auth/profile` | `{full_name, contact_info?, preferences?}` | `200` saved profile |
+| `GET` | `/api/auth/profile` | — | `200` `{user_id, email, full_name, contact_info, preferences, notify_lead_minutes}` for the current account |
+| `PUT` | `/api/auth/profile` | `{full_name, contact_info?, preferences?, notify_lead_minutes?}` | `200` saved profile |
 | `POST` | `/api/auth/logout` | — | `204`, token revoked |
 | `GET` | `/api/health` | — | `200` `{status: "ok"}` |
 
 Send the token as `Authorization: Bearer <token>`. `user` is `{id, email, role}`, with `role` either `patient` or `admin`.
 
-Profile endpoints require a valid session and operate only on that session's account. Full name is required text, trimmed and limited to 100 characters. Optional contact information and preferences are trimmed text, limited to 100 and 1,000 characters; omitted, empty or null optional fields are saved as null. `PUT` replaces the editable profile details. Email, user ID, password and role cannot be changed through the profile endpoint. Unknown fields and invalid values return `422`; a missing profile returns `404`.
+Profile endpoints require a valid session and operate only on that session's account. Full name is required text, trimmed and limited to 100 characters. Optional contact information and preferences are trimmed text, limited to 100 and 1,000 characters; omitted, empty or null optional fields are saved as null. `PUT` replaces the editable profile details, except `notify_lead_minutes`: a whole number from 1 to 60 that keeps its saved value when omitted. Email, user ID, password and role cannot be changed through the profile endpoint. Unknown fields and invalid values return `422`; a missing profile returns `404`.
 
 ### Service endpoints (Module 2)
 
@@ -249,7 +250,7 @@ All queue requests require `Authorization: Bearer <token>`. Each service has one
 | `POST` | `/api/queues/{serviceId}/serve-next` | admin | — | `200` `{served, queue}`; `served` is `null` if nobody was waiting |
 | `PATCH` | `/api/queues/{serviceId}/entries/{entryId}` | admin | `{priority: "urgent"}` or `{priority: "normal"}` | `200` the reordered queue |
 
-An entry includes `id`, `ticket`, `serviceId`, `serviceName`, `email`, `priority`, `status` (`waiting` or `served`), `position` (1 = next, `null` once served), `peopleAhead`, `estimatedWaitMinutes`, `expectedDurationMinutes`, `joinedAt`, and `updates` (newest first; each has `kind`, `message` and `at`).
+An entry includes `id`, `ticket`, `serviceId`, `serviceName`, `email`, `priority`, `status` (`waiting` or `served`), `position` (1 = next, `null` once served), `peopleAhead`, `estimatedWaitMinutes`, `expectedDurationMinutes`, `joinedAt`, `headsUpSent` (true once this entry's "time to head to the clinic" notification has been sent; see [Smart notification timing](#smart-notification-timing-final-project)), and `updates` (newest first; each has `kind`, `message` and `at`).
 
 **Ordering:** urgent entries go ahead of normal ones. Within the same priority, whoever joined first is served first; a join counter breaks ties when two joins share a timestamp. Everyone joins as `normal`, and only admins can change priority. Service priority (`low`/`medium`/`high`) describes the service and doesn't reorder anyone, because each queue holds a single service.
 
@@ -257,7 +258,8 @@ An entry includes `id`, `ticket`, `serviceId`, `serviceName`, `email`, `priority
 - You can be waiting in one queue at a time. Joining a second one returns `409`. A served entry stays visible on `/me` until you join again.
 - Closed services can't be joined (`409`), but admins can still serve the people already waiting.
 - Leaving when you aren't waiting returns `404`. Leaving moves everyone behind you up.
-- Whenever someone's position changes, the backend adds an update (`moved`, `almost-ready` at position 2 or better, `delayed` if they moved back, `served`). The Queue status feed and notifications show these.
+- Whenever someone's position changes, the backend adds an update (`moved`, `delayed` if they moved back, `served`). The Queue status feed and notifications show these. Databases saved before smart notification timing may also contain `almost-ready` updates from the old position-2 rule.
+- After each change, patients whose estimated wait is at or below their heads-up time get a one-time `almost-ready` notification (see [Smart notification timing](#smart-notification-timing-final-project)).
 - Each estimate uses `estimate_smart_wait(position - 1, duration, historical_average_wait)`, using the service's current duration and recent served-visit history. The next person in line always has zero estimated queue wait.
 - On every start, the backend seeds demo patients: 4 in Sick Visit and 2 in Flu Shot.
 
@@ -282,6 +284,36 @@ For example, four people ahead at 12 minutes each gives a live baseline of 48 mi
 
 Counts must be non-negative whole numbers, durations must be positive whole numbers, and supplied historical averages must be non-negative numbers; invalid values raise `ValueError`. Tests in `backend/tests/test_wait_time.py` cover the weighted calculation, missing history, zero wait and validation. API and database tests additionally cover queue changes, recorded history and response values.
 
+### Smart notification timing (Final project)
+
+**The problem.** Our A1 design noted that if a notification arrives too late the patient may miss their turn, and if it arrives too early they sit in the waiting room anyway. QueueSmart used to send its "almost ready" alert at a fixed point, queue position 2, no matter how long the service takes or how far away the patient is.
+
+**What we built.** Each patient chooses a **heads-up time**: how many minutes of notice they need to get to the clinic (for example, a 10-minute walk from the library). The backend sends the "time to head over" notification when the patient's **estimated wait** drops to that many minutes or fewer, instead of at a fixed position.
+
+**What makes it smart.** The trigger is based on predicted time, not a place in line. It reuses the [smart wait estimate](#smart-wait-time-estimation-module-4--final-project), which blends the live queue with recent served-visit history, so it adapts to each service's typical duration, to how fast the clinic has really been moving, and to each patient's own needs. Position 2 of a 5-minute flu shot (5 minutes away) and position 2 of a 12-minute sick visit (12 minutes away) are treated differently, and a patient with a 30-minute walk is told earlier than one sitting next door. No external AI service or model is used.
+
+**How it improves the experience.** Patients who are far away get enough notice not to miss their turn; patients who are close by aren't pulled back too early to sit and wait. The message says how long is left ("About 8 minutes left: time to head to the clinic."), so the patient can plan the trip. The Queue Status page shows "We'll notify you about 10 min before your turn" with a link to change it, and its "Almost ready" badge turns on at the same moment the heads-up is sent.
+
+**How it integrates.**
+
+- **Database:** a new `UserProfile.notify_lead_minutes` column: `INTEGER NOT NULL DEFAULT 10`, with `CHECK (typeof(notify_lead_minutes) = 'integer' AND notify_lead_minutes BETWEEN 1 AND 60)`, so SQLite itself rejects values out of range, decimals, text and null. Existing databases are upgraded automatically on startup: `database.upgrade_schema()` checks `PRAGMA table_info` inside a `BEGIN IMMEDIATE` transaction and runs `ALTER TABLE UserProfile ADD COLUMN ...` only if the column is missing. Existing profiles get the default of 10 minutes; repeating the upgrade, or two processes starting at once, is safe.
+- **Profile API:** `GET /api/auth/profile` returns `notify_lead_minutes`; `PUT /api/auth/profile` and `POST /api/auth/register` accept it. It must be a whole number from 1 to 60 (`StrictInt`, so `"10"`, `10.5` and `true` are rejected). Leaving it out keeps the saved value (or the default for a new account); `null` is rejected. Invalid values return `422` in the usual shape, for example `{"detail": "Please fix the highlighted fields.", "errors": {"notify_lead_minutes": "Choose a heads-up time between 1 and 60 minutes."}}`.
+- **Profile page:** a "Queue heads-up time" dropdown (5, 10, 15, 20 or 30 minutes; a different value saved through the API is also listed).
+- **Wait estimate:** after every queue change that renumbers the line (join, leave, serve next, priority change), `QueueStore._send_heads_ups()` estimates each waiting patient's wait exactly as the queue API shows it: `estimate_smart_wait(position - 1, the service's current duration, HistoryStore.average_wait_for_service(...))`. It reads inside the same transaction, so a visit that was just served already counts.
+- **Notifications:** the heads-up uses the existing `almost-ready` notification kind (title "Almost ready"), so the notification table, its `CHECK` on kinds, the API and the frontend needed no changes. It commits in the same transaction as the queue change, so a failed change sends nothing.
+
+**The trigger rule** (`notification_timing.py`): send the heads-up when `estimated wait <= heads-up time`.
+
+- An estimate exactly equal to the heads-up time triggers it; one minute more does not.
+- The patient at position 1 has an estimated wait of 0, so they always qualify (the heads-up time is at least 1). This is the safety net: nobody reaches the front without being told.
+- **Once per queue entry.** The notification's event key is `heads-up`, and `(entry_id, event_key)` is unique in the Notification table, so later queue changes and restarts can't add a second one. An entry that was already alerted under the old position-2 rule (in a database saved before this feature) isn't alerted again. Joining a queue again creates a new entry, which gets its own heads-up.
+- Saving a longer heads-up time while waiting, or an admin shortening a service's duration, re-checks the line right away (`QueueStore.send_due_heads_ups`), since either can make a heads-up due without anyone moving.
+- Estimates only change on these events; there is no background timer. A patient whose wait shrinks only because time passes (no one is served yet) is told at the next queue event. Serving and leaving are what move a line, so in practice the check runs exactly when the estimate changes.
+
+**Replacing the fixed position-2 alert.** We removed the old trigger instead of keeping it as a fallback. Keeping it would override the patient's own choice: someone who asked for 5 minutes' notice would still be told to come back 12 minutes early at position 2 of a sick visit, which is the "too early" problem this feature fixes. The fallback is unnecessary, because position 1 always qualifies. Position 2 now gets a normal "You moved up to position 2." update in the status feed. The patient screens' "Almost ready" status (the badge on the dashboard, join page and Queue Status page, the "head to the clinic now" callout and the progress steps) comes from each queue entry's `headsUpSent` field, which is true exactly when the heads-up notification has been sent. So the status always matches the notification, and stays on once sent, even if an urgent patient later moves ahead. Startup recovery of notifications for databases saved before notifications existed still rebuilds their old position-based alert, and only for those entries, so restarts never duplicate a heads-up.
+
+**Tests.** `test_notification_timing.py` covers the rule and its boundaries (equal, one minute above, position 1 with the shortest setting), per-patient settings, history blending, the service's current or join-time duration, once-per-entry through later changes, restarts and backfill, and rollback. `test_notify_lead_setting.py` covers storage, the database `CHECK`, upgrading an old-format database (including repeated and concurrent upgrades) and persistence across reopening. `test_notify_lead_api.py` covers the profile API, `422` validation, per-user values and the re-checks. `test_heads_up_status.py` checks that `headsUpSent` matches the notification at every step of a line moving, in both the patient and admin queue views.
+
 ### Notification endpoints (Module 5)
 
 All requests require `Authorization: Bearer <token>`. Each account sees and changes only its own notifications. No email or SMS is sent.
@@ -292,7 +324,7 @@ All requests require `Authorization: Bearer <token>`. Each account sees and chan
 | `PATCH` | `/api/notifications/{id}/read` | `{read: true}` or `{read: false}` | `200` updated notification |
 | `POST` | `/api/notifications/read-all` | — | `204`, all of your current notifications marked read |
 
-A notification contains `id`, `entryId`, `ticket`, `serviceId`, `serviceName`, `kind`, `category`, `title`, `message`, `at` and `read`. Kinds are `joined`, `moved`, `delayed`, `almost-ready`, `served` and `left`. Mutating a queue saves notifications in SQLite; reading an endpoint never generates duplicate events. An immediate position of 1 or 2 on joining also triggers an `almost-ready` alert. Priority changes that move someone directly to the front trigger it too. The database keeps both the feed and read state across backend restarts.
+A notification contains `id`, `entryId`, `ticket`, `serviceId`, `serviceName`, `kind`, `category`, `title`, `message`, `at` and `read`. Kinds are `joined`, `moved`, `delayed`, `almost-ready`, `served` and `left`. Mutating a queue saves notifications in SQLite; reading an endpoint never generates duplicate events. The `almost-ready` alert is sent once per queue entry when the patient's estimated wait reaches their heads-up time (position 1 always qualifies), whether that happens on joining, when the line moves or after a priority change. See [Smart notification timing](#smart-notification-timing-final-project). The database keeps both the feed and read state across backend restarts.
 
 The read flag is a required JSON boolean; strings, numbers, nulls and extra fields return `422`. Notification IDs must be UUIDs; malformed/overlong IDs return `422`. Unknown IDs and another account's IDs both return `404`. Missing or invalid sessions return `401`.
 

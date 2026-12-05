@@ -128,6 +128,8 @@ def update_service(service_id: str, body: ServiceInput) -> Service:
         raise _duplicate_name() from None
     if record is None:  # archived by someone else in the meantime
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Service not found.")
+    # A shorter duration lowers wait estimates, so some heads-ups may now be due.
+    queues.send_due_heads_ups(service_id)
     return _to_service(record)
 
 

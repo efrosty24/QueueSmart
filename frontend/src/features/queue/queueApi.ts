@@ -25,6 +25,8 @@ export type QueueEntryResponse = {
   estimatedWaitMinutes: number
   expectedDurationMinutes: number
   joinedAt: string
+  // True once this entry's "time to head to the clinic" notification has been sent.
+  headsUpSent: boolean
   // Newest first.
   updates: QueueUpdateResponse[]
 }

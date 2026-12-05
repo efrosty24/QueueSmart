@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { IconType } from 'react-icons'
 import {
   LuActivity,
   LuBell,
+  LuBellRing,
   LuCircleAlert,
   LuCircleCheck,
   LuClock,
@@ -14,6 +16,8 @@ import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
 import { ServiceIcon } from '../../components/ServiceIcon'
 import { formatMinutes, formatTime } from '../../lib/format'
+import { useAuth } from '../auth/AuthProvider'
+import { fetchProfile } from '../profile/profileApi'
 import type { QueueEventKind } from './queueApi'
 import { QueueStatusBadge } from './QueueStatusBadge'
 import { statusLabels, type QueueState, type QueueStatus } from './queueStatus'
@@ -34,8 +38,28 @@ const updateIcons: Record<QueueEventKind, IconType> = {
   served: LuCircleCheck,
 }
 
+// Smart notification timing: the patient's saved heads-up time, or null while loading or unavailable.
+function useNotifyLeadMinutes() {
+  const { token } = useAuth()
+  const [minutes, setMinutes] = useState<number | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetchProfile(token)
+      .then((profile) => {
+        if (!cancelled) setMinutes(profile.notify_lead_minutes)
+      })
+      .catch(() => {
+        // The setting is a helpful extra here; the queue itself still shows.
+        if (!cancelled) setMinutes(null)
+      })
+    return () => { cancelled = true }
+  }, [token])
+  return minutes
+}
+
 export function QueueStatusPage() {
   const { queue, loading, error } = useQueue()
+  const notifyLeadMinutes = useNotifyLeadMinutes()
 
   if (!queue) return (
     <>
@@ -179,6 +203,17 @@ export function QueueStatusPage() {
               </dt>
               <dd>{queue.location}</dd>
             </div>
+            {queue.status !== 'served' && notifyLeadMinutes !== null && (
+              <div>
+                <dt>
+                  <LuBellRing aria-hidden="true" /> Heads-up
+                </dt>
+                <dd>
+                  We'll notify you about {formatMinutes(notifyLeadMinutes)} before your turn.{' '}
+                  <Link to="/profile" className="queue-details__link">Change heads-up time</Link>
+                </dd>
+              </div>
+            )}
           </dl>
         </section>
       </div>
