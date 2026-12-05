@@ -42,6 +42,9 @@ class QueueEntryView(_CamelModel):
     estimated_wait_minutes: int
     expected_duration_minutes: int
     joined_at: datetime
+    # True once this entry's "time to head to the clinic" notification has been sent
+    # (smart notification timing). Patient screens show "Almost ready" exactly then.
+    heads_up_sent: bool
     # Newest first.
     updates: list[QueueUpdateView]
 
@@ -60,7 +63,9 @@ class PriorityInput(BaseModel):
 router = APIRouter(prefix="/api/queues", tags=["queues"])
 
 
-def _view(entry: QueueEntry) -> QueueEntryView:
+def _view(entry: QueueEntry, heads_up_sent: bool | None = None) -> QueueEntryView:
+    if heads_up_sent is None:
+        heads_up_sent = entry.id in queues.heads_up_sent([entry.id])
     # Use the service's current name and duration; fall back to the join-time copy if it was deleted.
     service = queues.services.get(entry.service_id)
     duration = service.expected_duration_minutes if service else entry.duration_minutes
@@ -76,12 +81,15 @@ def _view(entry: QueueEntry) -> QueueEntryView:
         ),
         expected_duration_minutes=duration,
         joined_at=entry.joined_at,
+        heads_up_sent=heads_up_sent,
         updates=[QueueUpdateView(id=u.id, kind=u.kind, message=u.message, at=u.at) for u in reversed(entry.updates)],
     )
 
 
 def _line(service_id: str) -> list[QueueEntryView]:
-    return [_view(entry) for entry in queues.waiting(service_id)]
+    line = queues.waiting(service_id)
+    alerted = queues.heads_up_sent([entry.id for entry in line])  # one lookup for the whole line
+    return [_view(entry, entry.id in alerted) for entry in line]
 
 
 def _require_service(service_id: str) -> ServiceRecord:

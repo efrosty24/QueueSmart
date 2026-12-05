@@ -2,10 +2,6 @@ import type { QueueEntryResponse, QueueEventKind } from './queueApi'
 
 export type QueueStatus = 'waiting' | 'almost-ready' | 'served'
 
-// Positions at or below this show the "Almost ready" status. The heads-up notification
-// itself follows each patient's own heads-up time (smart notification timing, backend).
-export const ALMOST_READY_POSITION = 2
-
 export const CLINIC_LOCATION = 'Campus Health Center, front desk'
 
 export const statusLabels: Record<QueueStatus, string> = {
@@ -35,9 +31,12 @@ export type QueueState = {
   updates: QueueUpdate[]
 }
 
-export function statusForPosition(position: number | null): QueueStatus {
-  if (position === null) return 'served'
-  return position <= ALMOST_READY_POSITION ? 'almost-ready' : 'waiting'
+// "Almost ready" means the patient has been told to head to the clinic: the backend sends
+// that notification when their estimated wait reaches their own heads-up time (smart
+// notification timing), so the badge, callout and progress steps always match it.
+export function statusForEntry(entry: Pick<QueueEntryResponse, 'status' | 'headsUpSent'>): QueueStatus {
+  if (entry.status === 'served') return 'served'
+  return entry.headsUpSent ? 'almost-ready' : 'waiting'
 }
 
 // Shapes the backend's queue entry for the patient screens.
@@ -51,7 +50,7 @@ export function toQueueState(entry: QueueEntryResponse): QueueState {
     position: entry.position,
     peopleAhead: entry.peopleAhead,
     estimatedWaitMinutes: entry.estimatedWaitMinutes,
-    status: entry.status === 'served' ? 'served' : statusForPosition(entry.position),
+    status: statusForEntry(entry),
     updates: entry.updates.map((update) => ({ ...update, at: Date.parse(update.at) })),
   }
 }

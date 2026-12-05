@@ -116,6 +116,15 @@ def _load(connection: sqlite3.Connection, rows: list[sqlite3.Row]) -> list[Queue
     ]
 
 
+def _alerted_entries(connection: sqlite3.Connection, entry_ids: list[str]) -> set[str]:
+    """Entries with a "time to head to the clinic" (almost-ready) notification."""
+    placeholders = ", ".join("?" * len(entry_ids))
+    return {row[0] for row in connection.execute(
+        f"SELECT DISTINCT entry_id FROM Notification WHERE kind = 'almost-ready' AND entry_id IN ({placeholders})",
+        tuple(entry_ids),
+    )}
+
+
 class QueueStore:
     def __init__(self, path: str | Path | None = None) -> None:
         self.database = Database(path if path is not None else database_path())
@@ -226,6 +235,14 @@ class QueueStore:
             connection.execute("UPDATE QueueEntry SET priority = ? WHERE entry_id = ?", (priority, entry_id))
             self._reposition(connection, entry.queue_id, now)
             return self._get(connection, entry_id)
+
+    def heads_up_sent(self, entry_ids: list[str]) -> set[str]:
+        """The entries (of those given) that have been told to head to the clinic. The patient
+        screens show "Almost ready" for exactly these, so the status matches the notification."""
+        if not entry_ids:
+            return set()
+        with self.database.connect() as connection:
+            return _alerted_entries(connection, entry_ids)
 
     def send_due_heads_ups(self, service_id: str, now: datetime | None = None) -> None:
         """Re-checks the service's line for heads-ups that are now due, for changes that
@@ -381,10 +398,7 @@ class QueueStore:
         ).fetchall())
         # Entries already told to head over, including by the fixed position-2 rule in
         # databases saved before this feature, aren't told again.
-        alerted = {row[0] for row in connection.execute(
-            f"SELECT entry_id FROM Notification WHERE kind = 'almost-ready' AND entry_id IN ({placeholders})",
-            tuple(entry.id for entry in line),
-        )}
+        alerted = _alerted_entries(connection, [entry.id for entry in line])
         for entry in line:
             if entry.id in alerted:
                 continue
