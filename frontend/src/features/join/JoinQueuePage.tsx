@@ -25,6 +25,10 @@ export function JoinQueuePage() {
   const { services, loading, error: servicesError } = useServices()
   const selectedService = services.find((service) => service.id === selected)
   const active = queue && queue.status !== 'served'
+  // Already waiting in the selected service (e.g. right after joining it): nothing to warn about.
+  const inSelectedQueue = Boolean(active && selectedService && queue.service.id === selectedService.id)
+  // Only warn when the student picks a different service while waiting in another one.
+  const blockedByOtherQueue = Boolean(active && selectedService && !inSelectedQueue)
 
   async function handleJoin(event: FormEvent) {
     event.preventDefault()
@@ -83,7 +87,7 @@ export function JoinQueuePage() {
             </div>
             {selectedService && <ClinicServiceCard service={selectedService} />}
             <p className="join-estimate-note"><LuInfo aria-hidden="true" /><span>Wait estimates use the current line and recent wait history when available. They can change as the queue moves.</span></p>
-            {active && (
+            {blockedByOtherQueue && queue && (
               <div className="alert alert-warning join-active-warning" role="status">
                 <span>You're already in the <strong>{queue.service.name}</strong> queue. Leave your current queue before joining another.</span>
                 <button type="button" className="btn btn-danger-hover" disabled={busy} onClick={() => setConfirmLeave(true)}>
@@ -92,7 +96,7 @@ export function JoinQueuePage() {
               </div>
             )}
             <button className="btn btn-primary" type="submit" disabled={busy || Boolean(active) || loading || queueLoading || Boolean(queueError) || Boolean(servicesError) || selectedService?.status !== 'open'}>
-              {pendingAction === 'join' ? 'Joining queue…' : selectedService ? `Join ${selectedService.name} queue` : 'Select a service to join'}
+              {pendingAction === 'join' ? 'Joining queue…' : inSelectedQueue ? `You're in the ${selectedService?.name} queue` : selectedService ? `Join ${selectedService.name} queue` : 'Select a service to join'}
             </button>
           </form>
         </section>
