@@ -29,3 +29,11 @@
 .join-stats dd { font-variant-numeric: tabular-nums; }
 .join-field select { padding-right: var(--space-8); }
 .join-form > .btn { overflow-wrap: anywhere; }
+
+.join-active-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

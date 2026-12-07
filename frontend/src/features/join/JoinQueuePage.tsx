@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { LuCircleCheck, LuInfo, LuLogOut } from 'react-icons/lu'
 import { Link, useSearchParams } from 'react-router'
 import { ClinicServiceCard } from '../../components/ClinicServiceCard'
@@ -18,6 +18,9 @@ export function JoinQueuePage() {
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [pendingAction, setPendingAction] = useState<'join' | 'leave' | null>(null)
   const busy = pendingAction !== null
+  // State updates land on the next render, so a fast double click could submit twice.
+  // This ref blocks a second join or leave until the first request finishes.
+  const actionLock = useRef(false)
   const { queue, loading: queueLoading, error: queueError, joinQueue, leaveQueue } = useQueue()
   const { services, loading, error: servicesError } = useServices()
   const selectedService = services.find((service) => service.id === selected)
@@ -26,19 +29,26 @@ export function JoinQueuePage() {
   async function handleJoin(event: FormEvent) {
     event.preventDefault()
     setNotice('')
+    if (actionLock.current) return
     if (!selectedService) { setError('Select a clinic service before joining.'); return }
+    if (active) { setError(`You're already in the ${queue.service.name} queue. Leave it before joining another service.`); return }
+    actionLock.current = true
     setPendingAction('join')
     const issue = await joinQueue(selectedService)
+    actionLock.current = false
     setPendingAction(null)
     setError(issue ?? '')
     if (!issue) setNotice(`You joined the ${selectedService.name} queue. Your position will update automatically.`)
   }
 
   async function handleLeave() {
-    setConfirmLeave(false)
+    if (actionLock.current) return
+    actionLock.current = true
     setPendingAction('leave')
     setNotice('')
     const issue = await leaveQueue()
+    actionLock.current = false
+    setConfirmLeave(false)
     setPendingAction(null)
     setError(issue ?? '')
     if (!issue) setNotice('You left the queue. This visit is saved to Visit history, and you can join another service.')
@@ -73,7 +83,14 @@ export function JoinQueuePage() {
             </div>
             {selectedService && <ClinicServiceCard service={selectedService} />}
             <p className="join-estimate-note"><LuInfo aria-hidden="true" /><span>Wait estimates use the current line and recent wait history when available. They can change as the queue moves.</span></p>
-            {active && <p className="alert alert-warning">You're already in the {queue.service.name} queue. Leave your current queue before joining another.</p>}
+            {active && (
+              <div className="alert alert-warning join-active-warning" role="status">
+                <span>You're already in the <strong>{queue.service.name}</strong> queue. Leave your current queue before joining another.</span>
+                <button type="button" className="btn btn-danger-hover" disabled={busy} onClick={() => setConfirmLeave(true)}>
+                  <LuLogOut aria-hidden="true" /> Leave current queue
+                </button>
+              </div>
+            )}
             <button className="btn btn-primary" type="submit" disabled={busy || Boolean(active) || loading || queueLoading || Boolean(queueError) || Boolean(servicesError) || selectedService?.status !== 'open'}>
               {pendingAction === 'join' ? 'Joining queue…' : selectedService ? `Join ${selectedService.name} queue` : 'Select a service to join'}
             </button>
@@ -108,7 +125,7 @@ export function JoinQueuePage() {
           ) : !queueLoading && !queueError ? <><p className="join-empty-title">No active queue</p><p className="join-muted">Once you join, your ticket, place in line and estimated wait will appear here.</p></> : null}
         </section>
       </div>
-      <ConfirmDialog open={confirmLeave} title="Leave this queue?" tone="danger" confirmLabel="Leave queue"
+      <ConfirmDialog open={confirmLeave} title="Leave this queue?" tone="danger" confirmLabel="Leave queue" pending={pendingAction === 'leave'}
         message={`You'll give up your place in the ${queue?.service.name ?? 'clinic'} queue. You can rejoin at the end of the line.`}
         onConfirm={handleLeave} onCancel={() => setConfirmLeave(false)} />
     </>
