@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { IconType } from 'react-icons'
 import {
   LuActivity,
@@ -9,10 +9,12 @@ import {
   LuClock,
   LuHourglass,
   LuListOrdered,
+  LuLogOut,
   LuMapPin,
   LuUsers,
 } from 'react-icons/lu'
 import { Link } from 'react-router'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { ServiceIcon } from '../../components/ServiceIcon'
 import { formatMinutes, formatTime } from '../../lib/format'
@@ -58,8 +60,27 @@ function useNotifyLeadMinutes() {
 }
 
 export function QueueStatusPage() {
-  const { queue, loading, error } = useQueue()
+  const { queue, loading, error, leaveQueue } = useQueue()
   const notifyLeadMinutes = useNotifyLeadMinutes()
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [leaveError, setLeaveError] = useState('')
+  const [leftNotice, setLeftNotice] = useState('')
+  // Blocks a second request while the first is still in flight (double clicks).
+  const leaveLock = useRef(false)
+
+  async function handleLeave() {
+    if (leaveLock.current) return
+    leaveLock.current = true
+    setLeaving(true)
+    setLeaveError('')
+    const issue = await leaveQueue()
+    leaveLock.current = false
+    setLeaving(false)
+    setConfirmLeave(false)
+    if (issue) setLeaveError(issue)
+    else setLeftNotice('You left the queue. This visit is saved to Visit history, and you can join another service.')
+  }
 
   if (!queue) return (
     <>
@@ -67,7 +88,8 @@ export function QueueStatusPage() {
       <section className="queue-card glass">
         {loading ? <p role="status">Checking your current queue…</p> : error
           ? <p className="alert alert-error" role="alert">{error}</p>
-          : <><h2 className="queue-card__title">No active queue</h2>
+          : <>{leftNotice && <p className="alert alert-success" role="status">{leftNotice}</p>}
+            <h2 className="queue-card__title">No active queue</h2>
             <p>Select a clinic service to review the estimated wait and join its queue.</p>
             <Link to="/join-queue" className="btn btn-primary">Find a clinic service</Link></>}
       </section>
@@ -82,6 +104,7 @@ export function QueueStatusPage() {
         actions={<QueueStatusBadge status={queue.status} />}
       />
       {error && <p className="alert alert-error" role="alert">{error}</p>}
+      {leaveError && <p className="alert alert-error" role="alert">{leaveError}</p>}
 
       {/* Screen readers hear each status change once, without re-reading the page. */}
       <p className="visually-hidden" aria-live="polite">
@@ -159,6 +182,14 @@ export function QueueStatusPage() {
               )
             })}
           </ol>
+
+          {queue.status !== 'served' && (
+            <div className="queue-hero__actions">
+              <button type="button" className="btn btn-danger-hover" disabled={leaving} onClick={() => { setLeaveError(''); setConfirmLeave(true) }}>
+                <LuLogOut aria-hidden="true" /> {leaving ? 'Leaving queue…' : 'Leave queue'}
+              </button>
+            </div>
+          )}
         </section>
 
         <section className="queue-card glass" aria-labelledby="queue-updates-title">
@@ -217,6 +248,9 @@ export function QueueStatusPage() {
           </dl>
         </section>
       </div>
+      <ConfirmDialog open={confirmLeave} title="Leave this queue?" tone="danger" confirmLabel="Leave queue" pending={leaving}
+        message={`You'll give up your place in the ${queue.service.name} queue. You can rejoin at the end of the line.`}
+        onConfirm={handleLeave} onCancel={() => setConfirmLeave(false)} />
     </>
   )
 }

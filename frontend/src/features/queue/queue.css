@@ -305,3 +305,8 @@
     padding: var(--space-5);
   }
 }
+
+.queue-hero__actions {
+  display: flex;
+  justify-content: flex-end;
+}
